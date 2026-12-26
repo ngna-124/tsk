@@ -169,6 +169,10 @@
                     class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 font-black text-sm shadow-lg transition">
                     📩 Тоглох хүсэлт илгээх
                 </button>
+                <button id="btn-enter-accepted-game" type="button"
+                    class="hidden w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-sm shadow-lg transition">
+                    🎮 Зөвшөөрөгдсөн тоглоомд орох
+                </button>
                 <button id="btn-cancel-join" type="button"
                     class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition">
                     Буцах
@@ -393,10 +397,11 @@
             { symbol: '♥', name: 'Бунд', color: 'text-red-600', value: 3 }
         ];
 
-        const STORAGE_KEY = 'thirteen_rooms_v1';
-        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel') : null;
+        const STORAGE_KEY = 'thirteen_rooms_v2';
+        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v2') : null;
 
         let mode = 'bot'; // 'bot' | 'friend'
+        let role = 'host'; // 'host' | 'guest'
         let myName = 'Та';
         let opponentName = 'Компьютер';
         let myHand = [];
@@ -437,16 +442,33 @@
         }
 
         function saveRoomState(code, roomObj) {
+            if (!code) return;
+            const upper = code.toUpperCase();
             const store = readRoomsStore();
-            store[code] = roomObj;
+            store[upper] = roomObj;
             writeRoomsStore(store);
-            broadcastRoomUpdate(code);
+            broadcastRoomUpdate(upper);
         }
 
         function getRoomState(code) {
             if (!code) return null;
             const store = readRoomsStore();
             return store[code.toUpperCase()] || null;
+        }
+
+        function setUrlRoom(code, scoreVal) {
+            try {
+                const url = new URL(window.location.href);
+                if (code) {
+                    url.searchParams.set('room', code.toUpperCase());
+                } else {
+                    url.searchParams.delete('room');
+                }
+                if (scoreVal) {
+                    url.searchParams.set('score', String(scoreVal));
+                }
+                window.history.replaceState({}, '', url.toString());
+            } catch {}
         }
 
         function createDeck() {
@@ -647,22 +669,25 @@
         }
 
         function updateScoreboard() {
+            const myScoreVal = role === 'guest' ? guestScore : hostScore;
+            const oppScoreVal = role === 'guest' ? hostScore : guestScore;
+
             document.getElementById('sb-my-name').textContent = myName;
             document.getElementById('sb-opp-name').textContent = opponentName;
-            document.getElementById('sb-my-score').textContent = `${hostScore} / ${targetScore}`;
-            document.getElementById('sb-opp-score').textContent = `${guestScore} / ${targetScore}`;
+            document.getElementById('sb-my-score').textContent = `${myScoreVal} / ${targetScore}`;
+            document.getElementById('sb-opp-score').textContent = `${oppScoreVal} / ${targetScore}`;
             document.getElementById('sb-round-badge').textContent = `Үе ${roundNumber}`;
 
-            document.getElementById('score-pill-me').classList.toggle('ring-2', hostScore === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-me').classList.toggle('ring-amber-400', hostScore === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-opp').classList.toggle('ring-2', guestScore === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-opp').classList.toggle('ring-amber-400', guestScore === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-me').classList.toggle('ring-2', myScoreVal === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-me').classList.toggle('ring-amber-400', myScoreVal === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-opp').classList.toggle('ring-2', oppScoreVal === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-opp').classList.toggle('ring-amber-400', oppScoreVal === targetScore - 1 && targetScore > 1);
         }
 
         function renderGame() {
             updateScoreboard();
 
-            const isMyTurn = currentTurn === 'host' && !gameOver;
+            const isMyTurn = currentTurn === role && !gameOver;
             document.getElementById('player-name-display').textContent = myName;
             document.getElementById('opponent-name').textContent = opponentName;
             document.getElementById('player-card-count').textContent = myHand.length;
@@ -686,7 +711,7 @@
             tableContainer.innerHTML = '';
             if (lastPlay && lastPlay.cards.length > 0) {
                 lastPlay.cards.forEach(c => tableContainer.appendChild(createCardElement(c, { compact: true })));
-                const actor = lastPlay.by === 'host' ? myName : opponentName;
+                const actor = lastPlay.by === role ? myName : opponentName;
                 tableLabel.textContent = `${actor}: ${lastPlay.combo.label}`;
             } else {
                 tableLabel.textContent = 'Ширээ хоосон байна — дурын зөв хослол гаргаж болно';
@@ -704,6 +729,74 @@
 
             document.getElementById('btn-play').disabled = !isMyTurn || selectedIds.size === 0;
             document.getElementById('btn-pass').disabled = !isMyTurn || !lastPlay;
+        }
+
+        function persistFriendGameState(extra = {}) {
+            if (mode !== 'friend' || !roomId) return;
+            const room = getRoomState(roomId) || {
+                roomId,
+                hostName: role === 'host' ? myName : opponentName,
+                guestName: role === 'guest' ? myName : opponentName,
+                targetScore
+            };
+
+            const prevGame = room.game || {};
+            const nextHostHand = role === 'host' ? myHand : (prevGame.hostHand || oppHand);
+            const nextGuestHand = role === 'guest' ? myHand : (prevGame.guestHand || oppHand);
+
+            room.targetScore = targetScore;
+            room.game = {
+                active: true,
+                roundNumber,
+                hostScore,
+                guestScore,
+                hostHand: nextHostHand,
+                guestHand: nextGuestHand,
+                currentTurn,
+                lastPlay,
+                gameOver,
+                refereeMsg: document.getElementById('referee-text').textContent.replace(/^⚖️ Шүүгч:\s*/, ''),
+                updatedAt: Date.now(),
+                ...extra
+            };
+            saveRoomState(roomId, room);
+        }
+
+        function applyFriendRoomGame(room) {
+            if (!room || !room.game || !room.game.active) return false;
+            const g = room.game;
+            mode = 'friend';
+            roomId = room.roomId;
+            targetScore = room.targetScore || targetScore;
+            hostScore = g.hostScore || 0;
+            guestScore = g.guestScore || 0;
+            roundNumber = g.roundNumber || 1;
+            currentTurn = g.currentTurn || 'host';
+            lastPlay = g.lastPlay || null;
+            gameOver = Boolean(g.gameOver);
+
+            if (role === 'guest') {
+                myName = room.guestName || myName;
+                opponentName = room.hostName || 'Өрөөний эзэн';
+                myHand = sortCards(g.guestHand || []);
+                oppHand = sortCards(g.hostHand || []);
+            } else {
+                myName = room.hostName || myName;
+                opponentName = room.guestName || 'Найз';
+                myHand = sortCards(g.hostHand || []);
+                oppHand = sortCards(g.guestHand || []);
+            }
+
+            selectedIds.clear();
+            document.getElementById('modal-roundover').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.add('hidden');
+            showScreen('game');
+
+            if (g.refereeMsg) {
+                setRefereeMessage(g.refereeMsg);
+            }
+            renderGame();
+            return true;
         }
 
         function toggleSelectCard(id) {
@@ -740,28 +833,31 @@
             }
             updateScoreboard();
 
+            const hostLabel = role === 'host' ? myName : opponentName;
+            const guestLabel = role === 'guest' ? myName : opponentName;
+
             if (hostScore >= targetScore || guestScore >= targetScore) {
-                const matchWinnerName = hostScore >= targetScore ? myName : opponentName;
+                const matchWinnerName = hostScore >= targetScore ? hostLabel : guestLabel;
                 document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${matchWinnerName}!`;
                 document.getElementById('gameover-subtitle').textContent =
-                    hostScore >= targetScore
-                        ? `${myName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ!`
-                        : `${opponentName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
+                    `${matchWinnerName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
                 document.getElementById('gameover-scoreline').textContent =
-                    `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+                    `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
                 document.getElementById('modal-gameover').classList.remove('hidden');
+                persistFriendGameState();
                 spawnConfetti();
                 return;
             }
 
-            const roundWinnerName = winnerSide === 'host' ? myName : opponentName;
+            const roundWinnerName = winnerSide === 'host' ? hostLabel : guestLabel;
             document.getElementById('roundover-emoji').textContent = winnerSide === 'host' ? '🎉' : '🃏';
             document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
             document.getElementById('roundover-title').textContent = `${roundWinnerName} энэ үед хожлоо (+1 оноо)!`;
             document.getElementById('roundover-target').textContent = String(targetScore);
             document.getElementById('roundover-scoreline').textContent =
-                `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+                `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
             document.getElementById('modal-roundover').classList.remove('hidden');
+            persistFriendGameState();
         }
 
         function startRound(incrementRound = false) {
@@ -772,19 +868,55 @@
             lastPlay = null;
 
             const { hand1, hand2, starter } = dealTwoHands();
-            myHand = hand1;
-            oppHand = hand2;
-            currentTurn = starter;
 
+            if (mode === 'friend') {
+                if (role === 'host') {
+                    myHand = hand1;
+                    oppHand = hand2;
+                } else {
+                    myHand = hand2;
+                    oppHand = hand1;
+                }
+            } else {
+                myHand = hand1;
+                oppHand = hand2;
+            }
+
+            currentTurn = starter;
             document.getElementById('modal-roundover').classList.add('hidden');
             document.getElementById('modal-gameover').classList.add('hidden');
             showScreen('game');
 
-            const starterName = starter === 'host' ? myName : opponentName;
-            setRefereeMessage(`Үе ${roundNumber} эхэллээ! Хамгийн бага хөзөртэй ${starterName} эхэлнэ.`);
+            const hostLabel = role === 'host' ? myName : opponentName;
+            const guestLabel = role === 'guest' ? myName : opponentName;
+            const starterName = starter === 'host' ? hostLabel : guestLabel;
+            const msg = `Үе ${roundNumber} эхэллээ! Хамгийн бага хөзөртэй ${starterName} эхэлнэ.`;
+            setRefereeMessage(msg);
             renderGame();
 
-            if (currentTurn === 'guest' && mode === 'bot') {
+            if (mode === 'friend') {
+                const room = getRoomState(roomId) || {
+                    roomId,
+                    hostName: hostLabel,
+                    guestName: guestLabel,
+                    targetScore
+                };
+                room.targetScore = targetScore;
+                room.game = {
+                    active: true,
+                    roundNumber,
+                    hostScore,
+                    guestScore,
+                    hostHand: hand1,
+                    guestHand: hand2,
+                    currentTurn,
+                    lastPlay: null,
+                    gameOver: false,
+                    refereeMsg: msg,
+                    updatedAt: Date.now()
+                };
+                saveRoomState(roomId, room);
+            } else if (currentTurn === 'guest' && mode === 'bot') {
                 botTimer = setTimeout(botTakeTurn, 900);
             }
         }
@@ -803,7 +935,7 @@
         }
 
         function handlePlayerPlay() {
-            if (currentTurn !== 'host' || gameOver) return;
+            if (currentTurn !== role || gameOver) return;
 
             const chosen = myHand.filter(c => selectedIds.has(c.id));
             const analyzed = analyzeComboWithReason(chosen);
@@ -813,7 +945,7 @@
                 return;
             }
 
-            if (lastPlay && lastPlay.by !== 'host') {
+            if (lastPlay && lastPlay.by !== role) {
                 const beat = canBeatWithReason(analyzed.combo, lastPlay.combo);
                 if (!beat.ok) {
                     setRefereeMessage(beat.error, true);
@@ -824,34 +956,36 @@
 
             myHand = myHand.filter(c => !selectedIds.has(c.id));
             selectedIds.clear();
-            lastPlay = { by: 'host', cards: sortCards(chosen), combo: analyzed.combo };
-            setRefereeMessage(`${myName} «${analyzed.combo.label}» гаргалаа.`);
+            lastPlay = { by: role, cards: sortCards(chosen), combo: analyzed.combo };
+            const msg = `${myName} «${analyzed.combo.label}» гаргалаа.`;
+            setRefereeMessage(msg);
 
             if (myHand.length === 0) {
                 renderGame();
-                handleRoundWin('host');
+                handleRoundWin(role);
                 return;
             }
 
-            currentTurn = 'guest';
+            currentTurn = role === 'host' ? 'guest' : 'host';
             renderGame();
+            persistFriendGameState({ refereeMsg: msg });
 
-            if (mode === 'bot') {
+            if (mode === 'bot' && currentTurn === 'guest') {
                 botTimer = setTimeout(botTakeTurn, 850);
-            } else {
-                setRefereeMessage(`${opponentName}-ийн нүүдлийн ээлж...`);
             }
         }
 
         function handlePlayerPass() {
-            if (currentTurn !== 'host' || gameOver || !lastPlay) return;
+            if (currentTurn !== role || gameOver || !lastPlay) return;
             selectedIds.clear();
             lastPlay = null;
-            currentTurn = 'guest';
-            setRefereeMessage(`${myName} өнжлөө. ${opponentName} ширээг шинээр эхлүүлнэ.`);
+            currentTurn = role === 'host' ? 'guest' : 'host';
+            const msg = `${myName} өнжлөө. ${opponentName} ширээг шинээр эхлүүлнэ.`;
+            setRefereeMessage(msg);
             renderGame();
+            persistFriendGameState({ refereeMsg: msg });
 
-            if (mode === 'bot') {
+            if (mode === 'bot' && currentTurn === 'guest') {
                 botTimer = setTimeout(botTakeTurn, 800);
             }
         }
@@ -1003,34 +1137,64 @@
             }
         }
 
+        function syncJoinUiWithRoom(code) {
+            const cleanCode = (code || '').trim().toUpperCase();
+            if (!cleanCode) return;
+            roomId = cleanCode;
+            role = 'guest';
+            setUrlRoom(cleanCode, targetScore);
+
+            const room = getRoomState(cleanCode);
+            const enterBtn = document.getElementById('btn-enter-accepted-game');
+            const statusText = document.getElementById('join-status-text');
+
+            document.getElementById('join-room-code-display').textContent = cleanCode;
+            document.getElementById('home-host-actions').classList.add('hidden');
+            document.getElementById('home-join-actions').classList.remove('hidden');
+
+            if (room && room.game && room.game.active) {
+                statusText.textContent = `${room.hostName || 'Өрөөний эзэн'} тоглолтыг эхлүүлсэн байна!`;
+                enterBtn.classList.remove('hidden');
+            } else if (room && room.request && room.request.status === 'accepted') {
+                statusText.textContent = `Хүсэлтийг зөвшөөрлөө! Тоглоомд ороход бэлэн.`;
+                enterBtn.classList.remove('hidden');
+            } else if (room && room.request && room.request.status === 'pending') {
+                statusText.textContent = `«${room.request.fromName}» нэрээр хүсэлт илгээсэн. Зөвшөөрөхийг хүлээж байна...`;
+                enterBtn.classList.add('hidden');
+            } else if (room && room.request && room.request.status === 'declined') {
+                statusText.textContent = `Хүсэлтээс татгалзсан байна.`;
+                enterBtn.classList.add('hidden');
+            } else {
+                statusText.textContent = `${cleanCode} өрөө рүү хүсэлт илгээгээд зөвшөөрөхийг хүлээнэ.`;
+                enterBtn.classList.add('hidden');
+            }
+        }
+
         function activateJoinMode(code) {
             const cleanCode = (code || '').trim().toUpperCase();
             if (!cleanCode) {
                 showToast('Өрөөний кодоо оруулна уу.', '⚠️', true);
                 return;
             }
-            roomId = cleanCode;
-            document.getElementById('join-room-code-display').textContent = cleanCode;
-            document.getElementById('join-status-text').textContent =
-                `${cleanCode} өрөө рүү хүсэлт илгээгээд зөвшөөрөхийг хүлээнэ.`;
-            document.getElementById('home-host-actions').classList.add('hidden');
-            document.getElementById('home-join-actions').classList.remove('hidden');
+            syncJoinUiWithRoom(cleanCode);
         }
 
         function openLobby() {
             myName = readPlayerName();
+            role = 'host';
+            mode = 'friend';
             roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
+            setUrlRoom(roomId, targetScore);
 
-            const existing = getRoomState(roomId);
-            const roomObj = existing || {
+            const roomObj = {
                 roomId,
                 hostName: myName,
+                guestName: 'Найз',
                 targetScore,
                 request: null,
+                game: null,
                 createdAt: Date.now()
             };
-            roomObj.hostName = myName;
-            roomObj.targetScore = targetScore;
             saveRoomState(roomId, roomObj);
 
             const url = new URL(window.location.href);
@@ -1040,7 +1204,7 @@
             document.getElementById('invite-link-input').value = url.toString();
             document.getElementById('lobby-room-id').textContent = roomId;
             document.getElementById('lobby-target-score').textContent = String(targetScore);
-            renderIncomingRequestUI(roomObj.request);
+            renderIncomingRequestUI(null);
             showScreen('lobby');
         }
 
@@ -1048,16 +1212,20 @@
             if (!roomId) return;
             const requesterName = readPlayerName();
             myName = requesterName;
+            role = 'guest';
             const code = roomId.toUpperCase();
 
             const room = getRoomState(code) || {
                 roomId: code,
                 hostName: 'Өрөөний эзэн',
+                guestName: requesterName,
                 targetScore,
                 request: null,
+                game: null,
                 createdAt: Date.now()
             };
 
+            room.guestName = requesterName;
             room.request = {
                 fromName: requesterName,
                 status: 'pending',
@@ -1065,9 +1233,30 @@
             };
             saveRoomState(code, room);
 
-            document.getElementById('join-status-text').textContent =
-                `«${requesterName}» нэрээр ${code} өрөө рүү хүсэлт илгээлээ. Өрөөний эзэн зөвшөөрөхийг хүлээж байна...`;
+            syncJoinUiWithRoom(code);
             showToast(`${code} өрөө рүү хүсэлт илгээлээ!`, '📩');
+        }
+
+        function handleIncomingRoomUpdate(code, room) {
+            if (!code || !roomId || code.toUpperCase() !== roomId.toUpperCase()) return;
+
+            if (role === 'host') {
+                const isLobbyVisible = !document.getElementById('screen-lobby').classList.contains('hidden');
+                if (isLobbyVisible) {
+                    checkRoomRequests(false);
+                }
+                if (mode === 'friend' && room.game && room.game.active) {
+                    applyFriendRoomGame(room);
+                }
+            } else if (role === 'guest') {
+                syncJoinUiWithRoom(roomId);
+                if (room.game && room.game.active) {
+                    const gName = readPlayerName();
+                    myName = gName;
+                    opponentName = room.hostName || 'Өрөөний эзэн';
+                    applyFriendRoomGame(room);
+                }
+            }
         }
 
         function bindEvents() {
@@ -1075,6 +1264,9 @@
 
             document.getElementById('btn-play-bot').addEventListener('click', () => {
                 myName = readPlayerName();
+                role = 'host';
+                roomId = null;
+                setUrlRoom(null, targetScore);
                 startNewMatch('bot', 'Компьютер');
             });
 
@@ -1109,16 +1301,27 @@
 
             document.getElementById('btn-accept-request').addEventListener('click', () => {
                 const friendName = (pendingRequest && pendingRequest.fromName) || 'Найз';
+                role = 'host';
+                myName = readPlayerName();
+                opponentName = friendName;
                 if (roomId) {
-                    const room = getRoomState(roomId);
-                    if (room && room.request) {
-                        room.request.status = 'accepted';
-                        room.guestName = friendName;
-                        saveRoomState(roomId, room);
-                    }
+                    const room = getRoomState(roomId) || {
+                        roomId,
+                        hostName: myName,
+                        guestName: friendName,
+                        targetScore
+                    };
+                    room.hostName = myName;
+                    room.guestName = friendName;
+                    room.request = {
+                        ...(room.request || {}),
+                        fromName: friendName,
+                        status: 'accepted'
+                    };
+                    saveRoomState(roomId, room);
                 }
                 renderIncomingRequestUI(null);
-                showToast(`${friendName}-ийн хүсэлтийг зөвшөөрлөө! Хамт тоглож эхэллээ.`, '✅');
+                showToast(`${friendName}-ийн хүсэлтийг зөвшөөрлөө! Хоёуланд нь тоглоом эхэллээ.`, '✅');
                 startNewMatch('friend', friendName);
             });
 
@@ -1135,7 +1338,20 @@
                 showToast(`${friendName}-ийн хүсэлтээс татгалзлаа.`, '❌');
             });
 
+            document.getElementById('btn-enter-accepted-game').addEventListener('click', () => {
+                if (!roomId) return;
+                myName = readPlayerName();
+                role = 'guest';
+                const room = getRoomState(roomId);
+                if (room && room.game && room.game.active) {
+                    applyFriendRoomGame(room);
+                } else {
+                    showToast('Өрөөний эзэн тоглолтыг эхлүүлж байна...', '⏳');
+                }
+            });
+
             document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+                setUrlRoom(null, targetScore);
                 showScreen('home');
             });
 
@@ -1169,6 +1385,7 @@
 
             document.getElementById('btn-send-request').addEventListener('click', sendJoinRequestToRoom);
             document.getElementById('btn-cancel-join').addEventListener('click', () => {
+                setUrlRoom(null, targetScore);
                 document.getElementById('home-join-actions').classList.add('hidden');
                 document.getElementById('home-host-actions').classList.remove('hidden');
             });
@@ -1177,39 +1394,20 @@
                 channel.onmessage = (event) => {
                     const data = event.data;
                     if (!data || data.type !== 'room_update' || !data.roomId) return;
-                    if (roomId && data.roomId.toUpperCase() === roomId.toUpperCase()) {
-                        const isLobbyVisible = !document.getElementById('screen-lobby').classList.contains('hidden');
-                        if (isLobbyVisible) {
-                            checkRoomRequests(false);
-                        }
-                        if (data.room && data.room.request && data.room.request.status === 'accepted') {
-                            const isJoinVisible = !document.getElementById('home-join-actions').classList.contains('hidden');
-                            if (isJoinVisible) {
-                                document.getElementById('join-status-text').textContent =
-                                    `Хүсэлтийг зөвшөөрлөө! ${data.room.hostName || 'Өрөөний эзэн'} тоглолтыг эхлүүлж байна.`;
-                                showToast('Хүсэлтийг зөвшөөрлөө!', '✅');
-                            }
-                        } else if (data.room && data.room.request && data.room.request.status === 'declined') {
-                            const isJoinVisible = !document.getElementById('home-join-actions').classList.contains('hidden');
-                            if (isJoinVisible) {
-                                document.getElementById('join-status-text').textContent =
-                                    'Хүсэлтээс татгалзлаа.';
-                                showToast('Хүсэлтээс татгалзлаа.', '❌', true);
-                            }
-                        }
-                    }
+                    handleIncomingRoomUpdate(data.roomId, data.room);
                 };
             }
 
             window.addEventListener('storage', (e) => {
                 if (e.key === STORAGE_KEY && roomId) {
-                    const isLobbyVisible = !document.getElementById('screen-lobby').classList.contains('hidden');
-                    if (isLobbyVisible) {
-                        checkRoomRequests(false);
+                    const updatedRoom = getRoomState(roomId);
+                    if (updatedRoom) {
+                        handleIncomingRoomUpdate(roomId, updatedRoom);
                     }
                 }
             });
 
+            // Restore state on page refresh if ?room=... is present
             const params = new URLSearchParams(window.location.search);
             const joinedRoom = params.get('room');
             const joinedScore = parseInt(params.get('score') || '', 10);
@@ -1217,8 +1415,18 @@
                 targetScore = joinedScore;
             }
             if (joinedRoom) {
-                document.getElementById('input-join-code').value = joinedRoom;
-                activateJoinMode(joinedRoom);
+                const upperRoom = joinedRoom.toUpperCase();
+                roomId = upperRoom;
+                document.getElementById('input-join-code').value = upperRoom;
+                const existingRoom = getRoomState(upperRoom);
+
+                if (existingRoom && existingRoom.game && existingRoom.game.active) {
+                    myName = existingRoom.guestName || readPlayerName();
+                    role = 'guest';
+                    applyFriendRoomGame(existingRoom);
+                } else {
+                    syncJoinUiWithRoom(upperRoom);
+                }
             }
         }
 
