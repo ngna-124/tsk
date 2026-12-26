@@ -83,7 +83,7 @@
             </div>
             <div>
                 <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-amber-200 leading-tight">13 Хөзөр Онлайн</h1>
-                <p class="text-[11px] text-emerald-200/75">Thirteen • Шударга шүүгч систем</p>
+                <p class="text-[11px] text-emerald-200/75">Покер 5 хослол • ♦ &lt; ♣ &lt; ♥ &lt; ♠</p>
             </div>
         </div>
         <div class="flex items-center gap-2">
@@ -105,11 +105,11 @@
         <!-- 1. HOME / SETUP SCREEN -->
         <section id="screen-home" class="w-full max-w-md felt-table rounded-3xl p-6 sm:p-8 text-center animate-pop">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-bold mb-4">
-                <span>♠</span><span>♣</span><span>♦</span><span>♥</span>
-                <span>Шударга Fisher-Yates холигч</span>
+                <span>♦</span><span>♣</span><span>♥</span><span>♠</span>
+                <span>Fisher-Yates холигч</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Тавтай морил!</h2>
-            <p class="text-xs sm:text-sm text-emerald-100/80 mb-6">
+            <p class="text-xs sm:text-sm text-emerald-100/80 mb-5">
                 Өрөө үүсгээд код явуулах, хүсэлт илгээж зөвшөөрүүлэн хамт тоглох, эсвэл компьютерийн эсрэг тоглоорой.
             </p>
 
@@ -121,7 +121,7 @@
             </div>
 
             <!-- Target Score Selector -->
-            <div id="target-score-selector" class="mb-5 text-left">
+            <div id="target-score-selector" class="mb-4 text-left">
                 <label class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Зорилтот оноо (Хэдээр үзэх вэ?)</label>
                 <div class="grid grid-cols-4 gap-2">
                     <button type="button" data-score="3" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">3</button>
@@ -130,6 +130,18 @@
                     <input id="input-custom-score" type="number" min="1" max="99" placeholder="Бусад"
                         class="w-full px-2 py-2 rounded-xl bg-black/25 border border-white/20 text-center text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-amber-400 font-bold text-sm transition">
                 </div>
+            </div>
+
+            <!-- Eat By Suit Setting Toggle -->
+            <div class="mb-5 p-3.5 rounded-2xl bg-black/30 border border-amber-300/35 flex items-center justify-between gap-3 text-left">
+                <div>
+                    <p class="text-xs font-extrabold text-amber-200">🎨 Өнгөөр идэх тохиргоо</p>
+                    <p class="text-[11px] text-emerald-100/75">♦ &lt; ♣ &lt; ♥ &lt; ♠ эрэмбээр өнгөөр идэх дүрэм</p>
+                </div>
+                <label class="inline-flex items-center cursor-pointer shrink-0">
+                    <input id="toggle-eat-by-suit" type="checkbox" checked class="sr-only peer">
+                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-400 relative"></div>
+                </label>
             </div>
 
             <!-- Join by Room Code Box -->
@@ -185,7 +197,6 @@
             <h2 id="lobby-title" class="text-xl sm:text-2xl font-extrabold text-amber-200 mb-1">Өрөө үүслээ! Хүсэлт хүлээж байна</h2>
             <p id="lobby-subtitle" class="text-xs text-emerald-100/80 mb-5">Найздаа өрөөний кодыг явуулж хүсэлт илгээлгэнэ үү</p>
 
-            <!-- Room Code Highlight Box -->
             <div class="mb-4 p-3.5 rounded-2xl bg-black/35 border border-amber-300/40 flex items-center justify-between gap-3">
                 <div class="text-left">
                     <p class="text-[11px] text-emerald-200/75">Өрөөний код</p>
@@ -206,10 +217,9 @@
                 </button>
             </div>
             <p class="text-[11px] text-emerald-200/75 mb-5">
-                Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong> • Хүсэлтийн төлөв: <strong id="lobby-request-status" class="text-amber-200">Хүлээж байна</strong>
+                Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong> • Хүсэлт: <strong id="lobby-request-status" class="text-amber-200">Хүлээж байна</strong>
             </p>
 
-            <!-- Incoming Friend Request Card -->
             <div id="incoming-request-card" class="hidden p-4 rounded-2xl bg-black/45 border-2 border-amber-400 shadow-xl mb-4 animate-pop">
                 <p class="text-xs text-amber-300 font-bold uppercase tracking-wider mb-1">Тоглох хүсэлт ирлээ</p>
                 <p class="text-base font-extrabold text-white mb-4">
@@ -242,19 +252,26 @@
         <!-- 3. ACTIVE GAME TABLE -->
         <section id="screen-game" class="hidden w-full flex-1 flex flex-col justify-between gap-3">
 
-            <!-- Live Scoreboard -->
-            <div class="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/45 border border-amber-400/35 backdrop-blur-md shadow-xl">
+            <!-- Top Bar: Scoreboard + Eat-By-Suit Quick Toggle -->
+            <div class="w-full max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/45 border border-amber-400/35 backdrop-blur-md shadow-xl">
                 <div id="score-pill-me" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
                     <span id="sb-my-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Та</span>
                     <span id="sb-my-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
                 </div>
                 <div class="flex flex-col items-center leading-tight">
                     <span id="sb-round-badge" class="text-xs font-black uppercase tracking-wider text-amber-200">Үе 1</span>
-                    <span class="text-[10px] text-emerald-200/75">Зорилтот оноо</span>
+                    <span id="game-suit-rule-badge" class="text-[10px] font-bold text-emerald-300">Өнгөөр идэх: АСААЛТТАЙ</span>
                 </div>
-                <div id="score-pill-opp" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
-                    <span id="sb-opp-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
-                    <span id="sb-opp-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Өрсөлдөгч</span>
+                <div class="flex items-center gap-2">
+                    <div id="score-pill-opp" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
+                        <span id="sb-opp-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
+                        <span id="sb-opp-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Өрсөлдөгч</span>
+                    </div>
+                    <button id="btn-toggle-suit-ingame" type="button"
+                        class="px-2.5 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-300/40 text-amber-200 text-[11px] font-extrabold transition"
+                        title="Өнгөөр идэх тохиргоог солих">
+                        🎨 Өнгө
+                    </button>
                 </div>
             </div>
 
@@ -273,7 +290,7 @@
 
                 <!-- Center Table & Auto-Referee Panel -->
                 <div class="flex-1 flex flex-col items-center justify-center gap-3 my-1">
-                    <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-lg shadow-lg">
+                    <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-xl shadow-lg">
                         <p id="referee-text" class="text-xs sm:text-sm font-bold text-amber-200">
                             ⚖️ Шүүгч: Тоглоом эхлэхэд бэлэн байна.
                         </p>
@@ -318,32 +335,35 @@
     <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 text-left shadow-2xl animate-pop">
             <div class="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
-                <h3 class="text-xl font-black text-amber-300">📖 Дүрэм & Тактик (13 Хөзөр)</h3>
+                <h3 class="text-xl font-black text-amber-300">📖 Дүрэм & Покер 5 Хослол</h3>
                 <button id="btn-close-rules" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
             </div>
             <div class="space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
                 <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
                     <h4 class="font-extrabold text-amber-200 mb-1">1. Хөзөр ба өнгөний эрэмбэ</h4>
                     <p><strong>Тооны эрэмбэ:</strong> <span class="text-amber-300 font-bold">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2</span></p>
-                    <p class="mt-1"><strong>Өнгөний эрэмбэ:</strong> <span class="text-amber-300 font-bold">♠ (Гир) &lt; ♣ (Цэцэг) &lt; ♦ (Дөрвөлжин) &lt; ♥ (Бунд)</span></p>
-                    <p class="mt-1 text-emerald-300">Хамгийн бага хөзөр <strong>3♠</strong>, хамгийн том хөзөр <strong>2♥</strong>.</p>
+                    <p class="mt-1"><strong>Өнгөний эрэмбэ:</strong> <span class="text-amber-300 font-bold">♦ (Дөрвөлжин) &lt; ♣ (Цэцэг) &lt; ♥ (Бунд) &lt; ♠ (Гир)</span></p>
+                    <p class="mt-1 text-emerald-300">Хамгийн бага ганц хөзөр <strong>3♦</strong>, хамгийн том ганц хөзөр <strong>2♠</strong>.</p>
+                    <p class="mt-1 text-amber-200"><strong>Өнгөөр идэх тохиргоо:</strong> Идэвхтэй үед ганц хөзөр эсвэл ижил тоотой хос/гурвал гаргахдаа өнгийн эрэмбээр (♦ &lt; ♣ &lt; ♥ &lt; ♠) идэж болно.</p>
                 </div>
+
                 <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                    <h4 class="font-extrabold text-amber-200 mb-1">2. Зөвшөөрөгдөх хослолууд (5 хөзөр орно)</h4>
-                    <ul class="list-disc list-inside space-y-1">
-                        <li><strong>Ганц:</strong> 1 дурын хөзөр.</li>
-                        <li><strong>Хос:</strong> Ижил тоотой 2 хөзөр (жишээ нь: 7♣, 7♥).</li>
-                        <li><strong>Гурвал:</strong> Ижил тоотой 3 хөзөр.</li>
-                        <li><strong>Дараалал (3+ хөзөр):</strong> Дараалсан тоотой 3 ба түүнээс дээш хөзөр (жишээ нь <strong>5 хөзрийн дараалал:</strong> 3-4-5-6-7, 10-J-Q-K-A). <span class="text-rose-300 font-semibold">«2» тоо дараалалд ордоггүй!</span></li>
-                        <li><strong>Дөрвөл (Бөмбөг):</strong> Ижил тоотой 4 хөзөр. Ганц «2»-ыг ч дарах хүчтэй!</li>
-                    </ul>
+                    <h4 class="font-extrabold text-amber-200 mb-1">2. 5 хөзрийн покер хослолууд (Багаас Их рүү)</h4>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li><strong>Straight (Дараалсан 5 тоо):</strong> Дараалсан тоотой 5 хөзөр (жишээ нь <code>3-4-5-6-7</code>, <code>10-J-Q-K-A</code>). <em>«2» тоо дараалалд орохгүй.</em></li>
+                        <li><strong>Flush (Нэг өнгийн 5 хөзөр):</strong> Бүгд ижил өнгөтэй 5 хөзөр (жишээ нь бүгд ♠ эсвэл бүгд ♥).</li>
+                        <li><strong>Full House (3 ижил + 2 ижил):</strong> 3 ижил тоо + 1 хос (жишээ нь <code>8♠ 8♥ 8♣ K♦ K♣</code>).</li>
+                        <li><strong>Four of a Kind (4 ижил + 1 хөзөр):</strong> Ижил тоотой 4 хөзөр + 1 нэмэлт хөзөр (5 хөзрөөр).</li>
+                        <li><strong>Straight Flush (Ижил өнгийн дараалал):</strong> Бүгд нэг өнгөтэй 5 дараалсан хөзөр (хамгийн хүчтэй 5 хослол).</li>
+                    </ol>
                 </div>
+
                 <div class="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-400/30">
-                    <h4 class="font-extrabold text-emerald-300 mb-1">3. Хожих тактик</h4>
+                    <h4 class="font-extrabold text-emerald-300 mb-1">3. Энгийн хослол ба тактик</h4>
                     <ul class="list-disc list-inside space-y-1 text-emerald-100/90">
-                        <li>Бага хөзөр болон урт дарааллаа эрт гаргаж, гар дахь хөзрийн тоогоо цөөл.</li>
-                        <li><strong>2</strong> болон <strong>A</strong> хөзрөө эргэлтийн чухал мөчид хадгал.</li>
-                        <li>Өрсөлдөгч цөөн хөзөртэй үед том хослолоор гарах эрхийг нь булаа.</li>
+                        <li><strong>Ганц (1), Хос (2), Гурвал (3):</strong> Ижил төрөл, тоогоор дарна.</li>
+                        <li><strong>5 хөзрийн хослол:</strong> Ширээн дээр 5 хөзрийн хослол байвал өөр 5 хөзрийн хослолоор (покер эрэмбээр дээгүүр эсвэл ижил төрөлд өндөр карттайгаар) дарна.</li>
+                        <li><strong>2♠</strong> болон <strong>Full House / Straight Flush</strong>-ийг эргэлтийн үед хадгал.</li>
                     </ul>
                 </div>
             </div>
@@ -389,19 +409,28 @@
     </div>
 
     <script>
+        // Suit order requested by user: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
         const SUITS = [
-            { symbol: '♠', name: 'Гир', color: 'text-slate-900', value: 0 },
+            { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 0 },
             { symbol: '♣', name: 'Цэцэг', color: 'text-slate-900', value: 1 },
-            { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 2 },
-            { symbol: '♥', name: 'Бунд', color: 'text-red-600', value: 3 }
+            { symbol: '♥', name: 'Бунд', color: 'text-red-600', value: 2 },
+            { symbol: '♠', name: 'Гир', color: 'text-slate-900', value: 3 }
         ];
 
-        const STORAGE_KEY = 'thirteen_rooms_v2';
-        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v2') : null;
+        const POKER_5_RANK = {
+            straight: 1,
+            flush: 2,
+            full_house: 3,
+            four_of_a_kind: 4,
+            straight_flush: 5
+        };
 
-        let mode = 'bot'; // 'bot' | 'friend'
-        let role = 'host'; // 'host' | 'guest'
+        const STORAGE_KEY = 'thirteen_rooms_v3';
+        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v3') : null;
+
+        let mode = 'bot';
+        let role = 'host';
         let myName = 'Та';
         let opponentName = 'Компьютер';
         let myHand = [];
@@ -411,6 +440,7 @@
         let currentTurn = 'host';
         let gameOver = false;
 
+        let eatBySuit = true;
         let targetScore = 5;
         let hostScore = 0;
         let guestScore = 0;
@@ -522,6 +552,28 @@
             return { hand1, hand2, starter };
         }
 
+        function isConsecutiveRanks(sortedCards) {
+            if (sortedCards.some(c => c.rank === '2')) return false;
+            for (let i = 1; i < sortedCards.length; i++) {
+                if (sortedCards[i].rankVal !== sortedCards[i - 1].rankVal + 1) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function isSameSuit(cards) {
+            return cards.every(c => c.suitVal === cards[0].suitVal);
+        }
+
+        function countByRank(cards) {
+            const map = new Map();
+            for (const c of cards) {
+                map.set(c.rankVal, (map.get(c.rankVal) || 0) + 1);
+            }
+            return map;
+        }
+
         function analyzeComboWithReason(cards) {
             if (!cards || cards.length === 0) {
                 return { combo: null, error: 'Эхлээд гаргах хөзрөө сонгоно уу.' };
@@ -531,73 +583,275 @@
             const highCard = sorted[len - 1];
 
             if (len === 1) {
-                return { combo: { type: 'single', label: 'Ганц хөзөр', length: 1, highPower: highCard.power } };
+                return {
+                    combo: {
+                        category: 'single',
+                        type: 'single',
+                        label: 'Ганц хөзөр',
+                        length: 1,
+                        suitVal: highCard.suitVal,
+                        highPower: highCard.power
+                    }
+                };
             }
+
             if (len === 2) {
                 if (sorted[0].rankVal === sorted[1].rankVal) {
-                    return { combo: { type: 'pair', label: 'Хос', length: 2, highPower: highCard.power } };
+                    return {
+                        combo: {
+                            category: 'pair',
+                            type: 'pair',
+                            label: 'Хос',
+                            length: 2,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
                 }
                 return { combo: null, error: '2 хөзөр гаргахдаа ижил тоотой ХОС сонгоно уу.' };
             }
+
             if (len === 3) {
                 if (sorted[0].rankVal === sorted[1].rankVal && sorted[1].rankVal === sorted[2].rankVal) {
-                    return { combo: { type: 'triple', label: 'Гурвал', length: 3, highPower: highCard.power } };
+                    return {
+                        combo: {
+                            category: 'triple',
+                            type: 'triple',
+                            label: 'Гурвал',
+                            length: 3,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
                 }
+                if (sorted.some(c => c.rank === '2')) {
+                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
+                }
+                if (isConsecutiveRanks(sorted)) {
+                    return {
+                        combo: {
+                            category: 'run3',
+                            type: 'run3',
+                            label: '3-тай дараалал',
+                            length: 3,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
+                }
+                return { combo: null, error: '3 хөзөр нь ижил тоотой Гурвал эсвэл дараалсан 3 хөзөр байна.' };
             }
+
             if (len === 4) {
                 if (sorted.every(c => c.rankVal === sorted[0].rankVal)) {
-                    return { combo: { type: 'bomb', label: 'Дөрвөл (БӨМБӨГ!)', length: 4, highPower: highCard.power } };
+                    return {
+                        combo: {
+                            category: 'quad4',
+                            type: 'quad4',
+                            label: '4 ижил хөзөр',
+                            length: 4,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
                 }
-            }
-            if (len >= 3) {
                 if (sorted.some(c => c.rank === '2')) {
-                    return { combo: null, error: '«2» тоо дараалалд ордоггүй! Өөр хөзөр сонгоно уу.' };
+                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
                 }
-                let isStraight = true;
-                for (let i = 1; i < len; i++) {
-                    if (sorted[i].rankVal !== sorted[i - 1].rankVal + 1) {
-                        isStraight = false;
-                        break;
+                if (isConsecutiveRanks(sorted)) {
+                    return {
+                        combo: {
+                            category: 'run4',
+                            type: 'run4',
+                            label: '4-тай дараалал',
+                            length: 4,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
+                }
+                return { combo: null, error: '4 хөзөр нь ижил тоотой 4 хөзөр эсвэл дараалсан 4 хөзөр байна.' };
+            }
+
+            if (len === 5) {
+                const sameSuit = isSameSuit(sorted);
+                const consecutive = isConsecutiveRanks(sorted);
+
+                if (sorted.some(c => c.rank === '2') && consecutive) {
+                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
+                }
+
+                if (sameSuit && consecutive) {
+                    return {
+                        combo: {
+                            category: 'poker5',
+                            type: 'straight_flush',
+                            pokerRank: POKER_5_RANK.straight_flush,
+                            label: 'Straight Flush (Нэг өнгийн дараалал)',
+                            length: 5,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
+                }
+
+                const counts = countByRank(sorted);
+                const freqValues = Array.from(counts.values()).sort((a, b) => b - a);
+
+                if (freqValues[0] === 4 && freqValues[1] === 1) {
+                    let fourRank = -1;
+                    for (const [rk, cnt] of counts.entries()) {
+                        if (cnt === 4) fourRank = rk;
                     }
+                    const quadTop = sortCards(sorted.filter(c => c.rankVal === fourRank))[3];
+                    return {
+                        combo: {
+                            category: 'poker5',
+                            type: 'four_of_a_kind',
+                            pokerRank: POKER_5_RANK.four_of_a_kind,
+                            label: 'Four of a Kind (4 ижил + 1)',
+                            length: 5,
+                            suitVal: quadTop.suitVal,
+                            highPower: quadTop.power
+                        }
+                    };
                 }
-                if (isStraight) {
-                    return { combo: { type: 'straight', label: `${len}-тай дараалал`, length: len, highPower: highCard.power } };
+
+                if (freqValues[0] === 3 && freqValues[1] === 2) {
+                    let tripRank = -1;
+                    for (const [rk, cnt] of counts.entries()) {
+                        if (cnt === 3) tripRank = rk;
+                    }
+                    const tripTop = sortCards(sorted.filter(c => c.rankVal === tripRank))[2];
+                    return {
+                        combo: {
+                            category: 'poker5',
+                            type: 'full_house',
+                            pokerRank: POKER_5_RANK.full_house,
+                            label: 'Full House (3 ижил + Хос)',
+                            length: 5,
+                            suitVal: tripTop.suitVal,
+                            highPower: tripTop.power
+                        }
+                    };
+                }
+
+                if (sameSuit) {
+                    return {
+                        combo: {
+                            category: 'poker5',
+                            type: 'flush',
+                            pokerRank: POKER_5_RANK.flush,
+                            label: 'Flush (Нэг өнгийн 5 хөзөр)',
+                            length: 5,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
+                }
+
+                if (consecutive) {
+                    return {
+                        combo: {
+                            category: 'poker5',
+                            type: 'straight',
+                            pokerRank: POKER_5_RANK.straight,
+                            label: 'Straight (Дараалсан 5 тоо)',
+                            length: 5,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
+                }
+
+                return {
+                    combo: null,
+                    error: '5 хөзрийн хослол буруу байна! Straight, Flush, Full House, Four of a Kind эсвэл Straight Flush гаргана уу.'
+                };
+            }
+
+            if (len > 5) {
+                if (sorted.some(c => c.rank === '2')) {
+                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
+                }
+                if (isConsecutiveRanks(sorted)) {
+                    return {
+                        combo: {
+                            category: 'run_long',
+                            type: 'run_long',
+                            label: `${len}-тай дараалал`,
+                            length: len,
+                            suitVal: highCard.suitVal,
+                            highPower: highCard.power
+                        }
+                    };
                 }
             }
 
             return {
                 combo: null,
-                error: 'Буруу хослол! Ганц, хос, гурвал, дөрвөл эсвэл 3+ дараалал сонгоно уу.'
+                error: 'Буруу хослол! Ганц, хос, гурвал, 3+ дараалал эсвэл 5 хөзрийн покер хослол сонгоно уу.'
             };
         }
 
         function canBeatWithReason(newCombo, prevCombo) {
             if (!prevCombo) return { ok: true };
 
-            if (newCombo.type === 'bomb') {
-                if (prevCombo.type === 'single' && Math.floor(prevCombo.highPower / 4) === 12) {
+            // 5-card poker hands comparison
+            if (prevCombo.category === 'poker5') {
+                if (newCombo.category !== 'poker5') {
+                    return {
+                        ok: false,
+                        error: 'Ширээн дээр 5 хөзрийн покер хослол байна. Та заавал 5 хөзрийн покер хослолоор дарна уу.'
+                    };
+                }
+                if (newCombo.pokerRank > prevCombo.pokerRank) {
                     return { ok: true };
                 }
-                if (prevCombo.type === 'bomb') {
-                    return newCombo.highPower > prevCombo.highPower
-                        ? { ok: true }
-                        : { ok: false, error: 'Таны бөмбөг ширээн дээрх бөмбөгнөөс жижиг байна.' };
+                if (newCombo.pokerRank < prevCombo.pokerRank) {
+                    return {
+                        ok: false,
+                        error: `Таны «${newCombo.label}» нь ширээн дээрх «${prevCombo.label}»-аас покер эрэмбээр доогуур байна.`
+                    };
+                }
+                if (newCombo.highPower <= prevCombo.highPower) {
+                    return {
+                        ok: false,
+                        error: 'Ижил төрлийн 5 хөзрийн хослол тул илүү өндөр хөзрөөр дарна уу.'
+                    };
                 }
                 return { ok: true };
             }
 
-            if (newCombo.type !== prevCombo.type) {
+            if (newCombo.category === 'poker5') {
+                return {
+                    ok: false,
+                    error: `Ширээн дээр «${prevCombo.label}» байгаа тул ижил төрлийн хослолоор дарна уу.`
+                };
+            }
+
+            if (newCombo.type !== prevCombo.type || newCombo.length !== prevCombo.length) {
                 return {
                     ok: false,
                     error: `Ширээн дээр «${prevCombo.label}» байгаа тул та заавал «${prevCombo.label}» гаргана уу.`
                 };
             }
-            if (newCombo.type === 'straight' && newCombo.length !== prevCombo.length) {
+
+            if (eatBySuit && (newCombo.type === 'single' || newCombo.type === 'pair' || newCombo.type === 'triple')) {
+                const prevRank = Math.floor(prevCombo.highPower / 4);
+                const newRank = Math.floor(newCombo.highPower / 4);
+                if (newRank > prevRank) {
+                    return { ok: true };
+                }
+                if (newRank === prevRank && newCombo.suitVal > prevCombo.suitVal) {
+                    return { ok: true };
+                }
                 return {
                     ok: false,
-                    error: `Өрсөлдөгч ${prevCombo.length} хөзөртэй дараалал гаргасан тул та заавал ${prevCombo.length} хөзөртэй дараалал гаргана уу.`
+                    error: '«Өнгөөр идэх» горимд илүү том тоо эсвэл ижил тоонд ♦ < ♣ < ♥ < ♠ өнгөөр идэх хөзөр гаргана уу.'
                 };
             }
+
             if (newCombo.highPower <= prevCombo.highPower) {
                 return {
                     ok: false,
@@ -668,6 +922,15 @@
             return el;
         }
 
+        function syncSuitRuleBadges() {
+            const checkbox = document.getElementById('toggle-eat-by-suit');
+            if (checkbox) checkbox.checked = eatBySuit;
+            const badge = document.getElementById('game-suit-rule-badge');
+            if (badge) {
+                badge.textContent = eatBySuit ? 'Өнгөөр идэх: АСААЛТТАЙ' : 'Өнгөөр идэх: УНТРААЛТТАЙ';
+            }
+        }
+
         function updateScoreboard() {
             const myScoreVal = role === 'guest' ? guestScore : hostScore;
             const oppScoreVal = role === 'guest' ? hostScore : guestScore;
@@ -682,6 +945,7 @@
             document.getElementById('score-pill-me').classList.toggle('ring-amber-400', myScoreVal === targetScore - 1 && targetScore > 1);
             document.getElementById('score-pill-opp').classList.toggle('ring-2', oppScoreVal === targetScore - 1 && targetScore > 1);
             document.getElementById('score-pill-opp').classList.toggle('ring-amber-400', oppScoreVal === targetScore - 1 && targetScore > 1);
+            syncSuitRuleBadges();
         }
 
         function renderGame() {
@@ -745,6 +1009,7 @@
             const nextGuestHand = role === 'guest' ? myHand : (prevGame.guestHand || oppHand);
 
             room.targetScore = targetScore;
+            room.eatBySuit = eatBySuit;
             room.game = {
                 active: true,
                 roundNumber,
@@ -755,6 +1020,7 @@
                 currentTurn,
                 lastPlay,
                 gameOver,
+                eatBySuit,
                 refereeMsg: document.getElementById('referee-text').textContent.replace(/^⚖️ Шүүгч:\s*/, ''),
                 updatedAt: Date.now(),
                 ...extra
@@ -768,6 +1034,9 @@
             mode = 'friend';
             roomId = room.roomId;
             targetScore = room.targetScore || targetScore;
+            if (typeof g.eatBySuit === 'boolean') eatBySuit = g.eatBySuit;
+            else if (typeof room.eatBySuit === 'boolean') eatBySuit = room.eatBySuit;
+
             hostScore = g.hostScore || 0;
             guestScore = g.guestScore || 0;
             roundNumber = g.roundNumber || 1;
@@ -902,6 +1171,7 @@
                     targetScore
                 };
                 room.targetScore = targetScore;
+                room.eatBySuit = eatBySuit;
                 room.game = {
                     active: true,
                     roundNumber,
@@ -912,6 +1182,7 @@
                     currentTurn,
                     lastPlay: null,
                     gameOver: false,
+                    eatBySuit,
                     refereeMsg: msg,
                     updatedAt: Date.now()
                 };
@@ -1004,7 +1275,7 @@
             if (prev.type === 'single') {
                 for (const card of oppHand) {
                     const candidate = analyzeComboWithReason([card]).combo;
-                    if (canBeatWithReason(candidate, prev).ok) {
+                    if (candidate && canBeatWithReason(candidate, prev).ok) {
                         return { cards: [card], combo: candidate };
                     }
                 }
@@ -1013,7 +1284,7 @@
                     if (oppHand[i].rankVal === oppHand[i + 1].rankVal) {
                         const pair = [oppHand[i], oppHand[i + 1]];
                         const candidate = analyzeComboWithReason(pair).combo;
-                        if (canBeatWithReason(candidate, prev).ok) {
+                        if (candidate && canBeatWithReason(candidate, prev).ok) {
                             return { cards: pair, combo: candidate };
                         }
                     }
@@ -1023,7 +1294,7 @@
                     if (oppHand[i].rankVal === oppHand[i + 1].rankVal && oppHand[i + 1].rankVal === oppHand[i + 2].rankVal) {
                         const triple = [oppHand[i], oppHand[i + 1], oppHand[i + 2]];
                         const candidate = analyzeComboWithReason(triple).combo;
-                        if (canBeatWithReason(candidate, prev).ok) {
+                        if (candidate && canBeatWithReason(candidate, prev).ok) {
                             return { cards: triple, combo: candidate };
                         }
                     }
@@ -1091,6 +1362,20 @@
                     });
                 }
             });
+
+            document.getElementById('toggle-eat-by-suit').addEventListener('change', (e) => {
+                eatBySuit = Boolean(e.target.checked);
+                syncSuitRuleBadges();
+            });
+
+            document.getElementById('btn-toggle-suit-ingame').addEventListener('click', () => {
+                eatBySuit = !eatBySuit;
+                syncSuitRuleBadges();
+                const statusText = eatBySuit ? 'АСААЛТТАЙ (♦ < ♣ < ♥ < ♠)' : 'УНТРААЛТТАЙ';
+                setRefereeMessage(`«Өнгөөр идэх» тохиргоо ${statusText} боллоо.`);
+                showToast(`Өнгөөр идэх: ${eatBySuit ? 'Асаалттай' : 'Унтраалттай'}`, '🎨');
+                persistFriendGameState();
+            });
         }
 
         function renderIncomingRequestUI(request) {
@@ -1123,6 +1408,10 @@
             if (room.targetScore) {
                 targetScore = room.targetScore;
                 document.getElementById('lobby-target-score').textContent = String(targetScore);
+            }
+            if (typeof room.eatBySuit === 'boolean') {
+                eatBySuit = room.eatBySuit;
+                syncSuitRuleBadges();
             }
             if (room.request && room.request.status === 'pending') {
                 renderIncomingRequestUI(room.request);
@@ -1191,6 +1480,7 @@
                 hostName: myName,
                 guestName: 'Найз',
                 targetScore,
+                eatBySuit,
                 request: null,
                 game: null,
                 createdAt: Date.now()
@@ -1220,6 +1510,7 @@
                 hostName: 'Өрөөний эзэн',
                 guestName: requesterName,
                 targetScore,
+                eatBySuit,
                 request: null,
                 game: null,
                 createdAt: Date.now()
@@ -1261,6 +1552,7 @@
 
         function bindEvents() {
             initTargetScoreControls();
+            syncSuitRuleBadges();
 
             document.getElementById('btn-play-bot').addEventListener('click', () => {
                 myName = readPlayerName();
@@ -1309,10 +1601,12 @@
                         roomId,
                         hostName: myName,
                         guestName: friendName,
-                        targetScore
+                        targetScore,
+                        eatBySuit
                     };
                     room.hostName = myName;
                     room.guestName = friendName;
+                    room.eatBySuit = eatBySuit;
                     room.request = {
                         ...(room.request || {}),
                         fromName: friendName,
@@ -1407,7 +1701,6 @@
                 }
             });
 
-            // Restore state on page refresh if ?room=... is present
             const params = new URLSearchParams(window.location.search);
             const joinedRoom = params.get('room');
             const joinedScore = parseInt(params.get('score') || '', 10);
