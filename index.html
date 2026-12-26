@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
@@ -110,7 +110,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Тавтай морил!</h2>
             <p class="text-xs sm:text-sm text-emerald-100/80 mb-6">
-                Найз руугаа линк явуулж хүсэлтийг нь зөвшөөрөөд тоглох, эсвэл шууд компьютерийн эсрэг туршиж үзээрэй.
+                Өрөө үүсгээд код эсвэл линк явуулах, найзын өрөөний кодоор орох, эсвэл шууд компьютерийн эсрэг туршиж үзээрэй.
             </p>
 
             <!-- Player Name Input -->
@@ -121,7 +121,7 @@
             </div>
 
             <!-- Target Score Selector -->
-            <div id="target-score-selector" class="mb-6 text-left">
+            <div id="target-score-selector" class="mb-5 text-left">
                 <label class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Зорилтот оноо (Хэдээр үзэх вэ?)</label>
                 <div class="grid grid-cols-4 gap-2">
                     <button type="button" data-score="3" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">3</button>
@@ -132,19 +132,32 @@
                 </div>
             </div>
 
+            <!-- Join by Room Code Box -->
+            <div class="mb-5 p-3.5 rounded-2xl bg-black/25 border border-white/15 text-left">
+                <label for="input-join-code" class="block text-xs font-bold text-amber-200 mb-1.5">Найзын өрөөний кодоор орох</label>
+                <div class="flex gap-2">
+                    <input id="input-join-code" type="text" maxlength="8" placeholder="КОД (Ж: KL5WE)"
+                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/20 text-white placeholder-white/40 uppercase tracking-widest font-extrabold text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 transition">
+                    <button id="btn-join-by-code" type="button"
+                        class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-xs sm:text-sm shadow transition shrink-0">
+                        Орох
+                    </button>
+                </div>
+            </div>
+
             <!-- Host Actions -->
             <div id="home-host-actions" class="space-y-3">
+                <button id="btn-create-room" type="button"
+                    class="w-full py-3.5 rounded-2xl bg-emerald-600/85 hover:bg-emerald-500/95 text-white font-bold text-sm border border-emerald-300/40 shadow-lg transition transform active:scale-95">
+                    🔗 Өрөө үүсгэж код авах
+                </button>
                 <button id="btn-play-bot" type="button"
                     class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:brightness-105 text-emerald-950 font-black text-sm sm:text-base shadow-xl border border-amber-200 transition transform active:scale-95">
                     🤖 Компьютерийн эсрэг турших
                 </button>
-                <button id="btn-create-room" type="button"
-                    class="w-full py-3.5 rounded-2xl bg-emerald-600/80 hover:bg-emerald-500/90 text-white font-bold text-sm border border-emerald-300/40 shadow-lg transition transform active:scale-95">
-                    🔗 Найзтайгаа тоглох өрөө үүсгэх
-                </button>
             </div>
 
-            <!-- Join Actions (when URL has ?room=...) -->
+            <!-- Join Actions (when URL has ?room=... or code entered) -->
             <div id="home-join-actions" class="hidden space-y-3">
                 <div class="p-3 rounded-2xl bg-amber-400/15 border border-amber-400/35 text-amber-200 text-sm font-medium">
                     Өрөөний код: <span id="join-room-code-display" class="font-black tracking-widest text-white"></span>
@@ -162,22 +175,34 @@
 
         <!-- 2. LOBBY / INVITE & APPROVAL SCREEN -->
         <section id="screen-lobby" class="hidden w-full max-w-md felt-table rounded-3xl p-6 sm:p-8 text-center animate-pop">
-            <h2 id="lobby-title" class="text-xl sm:text-2xl font-extrabold text-amber-200 mb-1">Найзаа хүлээж байна...</h2>
-            <p id="lobby-subtitle" class="text-xs text-emerald-100/80 mb-5">Доорх линкийг хуулж найз руугаа явуулаарай</p>
+            <h2 id="lobby-title" class="text-xl sm:text-2xl font-extrabold text-amber-200 mb-1">Өрөө үүслээ! Найзаа хүлээж байна</h2>
+            <p id="lobby-subtitle" class="text-xs text-emerald-100/80 mb-5">Найздаа өрөөний кодыг эсвэл линкийг явуулаарай</p>
+
+            <!-- Room Code Highlight Box -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-black/35 border border-amber-300/40 flex items-center justify-between gap-3">
+                <div class="text-left">
+                    <p class="text-[11px] text-emerald-200/75">Өрөөний код</p>
+                    <p id="lobby-room-id" class="text-xl font-black tracking-widest text-amber-300"></p>
+                </div>
+                <button id="btn-copy-code" type="button"
+                    class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-white font-bold text-xs transition">
+                    Код хуулах
+                </button>
+            </div>
 
             <div class="mb-4 flex gap-2">
                 <input id="invite-link-input" type="text" readonly
                     class="flex-1 px-3 py-2.5 rounded-xl bg-black/35 border border-white/20 text-xs text-amber-100 font-mono focus:outline-none">
                 <button id="btn-copy-link" type="button"
                     class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs shadow transition">
-                    Хуулах
+                    Линк хуулах
                 </button>
             </div>
             <p class="text-[11px] text-emerald-200/75 mb-5">
-                Өрөөний код: <strong id="lobby-room-id" class="text-white"></strong> • Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong>
+                Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong>
             </p>
 
-            <!-- Incoming Friend Request Card (Approval Demo / Flow) -->
+            <!-- Incoming Friend Request Card -->
             <div id="incoming-request-card" class="hidden p-4 rounded-2xl bg-black/40 border-2 border-amber-400 shadow-xl mb-4 animate-pop">
                 <p class="text-xs text-amber-300 font-bold uppercase tracking-wider mb-1">Тоглох хүсэлт ирлээ</p>
                 <p class="text-base font-extrabold text-white mb-4"><span id="request-player-name">Найз</span> тантай тоглохыг хүсэж байна</p>
@@ -239,14 +264,12 @@
 
                 <!-- Center Table & Auto-Referee Panel -->
                 <div class="flex-1 flex flex-col items-center justify-center gap-3 my-1">
-                    <!-- Auto-Referee Status Banner -->
                     <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-lg shadow-lg">
                         <p id="referee-text" class="text-xs sm:text-sm font-bold text-amber-200">
                             ⚖️ Шүүгч: Тоглоом эхлэхэд бэлэн байна.
                         </p>
                     </div>
 
-                    <!-- Last Played Cards on Table -->
                     <div id="table-cards-area" class="min-h-[115px] w-full max-w-xl rounded-2xl border-2 border-dashed border-amber-300/25 bg-black/20 flex flex-col items-center justify-center p-3 gap-1.5">
                         <div id="table-cards" class="flex items-center justify-center flex-wrap gap-2"></div>
                         <p id="table-combo-label" class="text-[11px] font-bold text-emerald-200/80">Ширээ хоосон байна</p>
@@ -357,9 +380,6 @@
     </div>
 
     <script>
-        // ==========================================
-        // 1. CONSTANTS & CARD DEFINITIONS
-        // ==========================================
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
         const SUITS = [
             { symbol: '♠', name: 'Гир', color: 'text-slate-900', value: 0 },
@@ -368,16 +388,13 @@
             { symbol: '♥', name: 'Бунд', color: 'text-red-600', value: 3 }
         ];
 
-        // ==========================================
-        // 2. GAME STATE
-        // ==========================================
-        let mode = 'bot'; // 'bot' | 'online'
+        let mode = 'bot';
         let myName = 'Та';
         let opponentName = 'Компьютер';
         let myHand = [];
         let botHand = [];
         let selectedIds = new Set();
-        let lastPlay = null; // { by: 'host'|'guest', cards: [], combo: {} }
+        let lastPlay = null;
         let currentTurn = 'host';
         let gameOver = false;
 
@@ -386,10 +403,8 @@
         let guestScore = 0;
         let roundNumber = 1;
         let roomId = null;
+        let botTimer = null;
 
-        // ==========================================
-        // 3. DECK, SHUFFLE & INTEGRITY CHECK
-        // ==========================================
         function createDeck() {
             const deck = [];
             for (let r = 0; r < RANKS.length; r++) {
@@ -421,7 +436,6 @@
             return [...cards].sort((a, b) => a.power - b.power);
         }
 
-        // Guarantee zero duplicate cards between two hands using Set
         function verifyUniqueHands(hand1, hand2) {
             const seen = new Set();
             for (const c of [...hand1, ...hand2]) {
@@ -438,15 +452,10 @@
             const hand1 = sortCards(deck.slice(0, 13));
             const hand2 = sortCards(deck.slice(13, 26));
             verifyUniqueHands(hand1, hand2);
-
-            // Lowest card starts the round
             const starter = hand1[0].power < hand2[0].power ? 'host' : 'guest';
             return { hand1, hand2, starter };
         }
 
-        // ==========================================
-        // 4. AUTO-REFEREE & 13 RULES ENGINE
-        // ==========================================
         function analyzeComboWithReason(cards) {
             if (!cards || cards.length === 0) {
                 return { combo: null, error: 'Эхлээд гаргах хөзрөө сонгоно уу.' };
@@ -492,14 +501,13 @@
 
             return {
                 combo: null,
-                error: 'Буруу хослол! Ганц, хос, гурвал, дөрвөл эсвэл 3+ дараалал (жишээ нь 3-4-5-6-7) сонгоно уу.'
+                error: 'Буруу хослол! Ганц, хос, гурвал, дөрвөл эсвэл 3+ дараалал сонгоно уу.'
             };
         }
 
         function canBeatWithReason(newCombo, prevCombo) {
             if (!prevCombo) return { ok: true };
 
-            // Four-of-a-kind bomb beats a single '2' or a smaller bomb
             if (newCombo.type === 'bomb') {
                 if (prevCombo.type === 'single' && Math.floor(prevCombo.highPower / 4) === 12) {
                     return { ok: true };
@@ -533,9 +541,6 @@
             return { ok: true };
         }
 
-        // ==========================================
-        // 5. UI HELPERS & RENDERING
-        // ==========================================
         function showScreen(name) {
             ['home', 'lobby', 'game'].forEach(s => {
                 document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
@@ -561,360 +566,481 @@
             }`;
             toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
             container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            setTimeout(() => toast.remove(), 2600);
         }
 
-        function createCardElement(card, selectable = false) {
-            const div = document.createElement('div');
-            const isSelected = selectedIds.has(card.id);
-            div.className = `playing-card rounded-xl w-14 h-20 sm:w-16 sm:h-24 p-1.5 flex flex-col justify-between border border-slate-300 ${isSelected ? 'selected' : ''}`;
-            div.innerHTML = `
-                <div class="flex flex-col items-start leading-none ${card.color}">
-                    <span class="text-sm sm:text-base font-black">${card.rank}</span>
-                    <span class="text-xs sm:text-sm">${card.suit}</span>
+        function createCardElement(card, { selectable = false, selected = false, onClick = null, compact = false } = {}) {
+            const el = document.createElement('div');
+            el.className = `playing-card rounded-xl border border-slate-300 flex flex-col justify-between ${
+                compact ? 'w-14 h-20 p-1.5' : 'w-16 h-24 sm:w-20 sm:h-28 p-2'
+            } ${selected ? 'selected' : ''}`;
+
+            const suitSpan = `<span class="${compact ? 'text-xs' : 'text-sm sm:text-base'} leading-none">${card.suit}</span>`;
+            el.innerHTML = `
+                <div class="flex flex-col items-start ${card.color} font-black leading-none">
+                    <span class="${compact ? 'text-xs' : 'text-sm sm:text-base'}">${card.rank}</span>
+                    ${suitSpan}
                 </div>
-                <div class="text-center text-xl sm:text-2xl ${card.color} leading-none">${card.suit}</div>
-                <div class="flex justify-end leading-none ${card.color} opacity-75">
-                    <span class="text-[10px] font-bold">${card.rank}${card.suit}</span>
+                <div class="self-center ${card.color} ${compact ? 'text-lg' : 'text-2xl sm:text-3xl'} leading-none opacity-90">
+                    ${card.suit}
+                </div>
+                <div class="flex flex-col items-end rotate-180 ${card.color} font-black leading-none">
+                    <span class="${compact ? 'text-xs' : 'text-sm sm:text-base'}">${card.rank}</span>
+                    ${suitSpan}
                 </div>
             `;
-            if (selectable) {
-                div.addEventListener('click', () => {
-                    if (currentTurn !== 'host' || gameOver) return;
-                    if (selectedIds.has(card.id)) selectedIds.delete(card.id);
-                    else selectedIds.add(card.id);
-                    renderGame();
-                });
+
+            if (selectable && onClick) {
+                el.addEventListener('click', () => onClick(card.id));
             }
-            return div;
+            return el;
         }
 
-        function renderGame() {
-            // Names & counts
-            document.getElementById('player-name-display').textContent = myName;
-            document.getElementById('opponent-name').textContent = opponentName;
-            document.getElementById('player-card-count').textContent = myHand.length;
-            document.getElementById('opponent-card-count').textContent = botHand.length;
+        function createCardBackElement() {
+            const el = document.createElement('div');
+            el.className = 'card-back w-10 h-14 sm:w-12 sm:h-16 rounded-lg shrink-0';
+            return el;
+        }
 
-            // Scoreboard
+        function updateScoreboard() {
             document.getElementById('sb-my-name').textContent = myName;
             document.getElementById('sb-opp-name').textContent = opponentName;
             document.getElementById('sb-my-score').textContent = `${hostScore} / ${targetScore}`;
             document.getElementById('sb-opp-score').textContent = `${guestScore} / ${targetScore}`;
             document.getElementById('sb-round-badge').textContent = `Үе ${roundNumber}`;
 
-            const myTurn = currentTurn === 'host' && !gameOver;
-            document.getElementById('player-turn-dot').className = myTurn ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
-            document.getElementById('opponent-turn-dot').className = (!myTurn && !gameOver) ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+            document.getElementById('score-pill-me').classList.toggle('ring-2', hostScore === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-me').classList.toggle('ring-amber-400', hostScore === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-opp').classList.toggle('ring-2', guestScore === targetScore - 1 && targetScore > 1);
+            document.getElementById('score-pill-opp').classList.toggle('ring-amber-400', guestScore === targetScore - 1 && targetScore > 1);
+        }
 
-            document.getElementById('btn-play').disabled = !myTurn;
-            document.getElementById('btn-pass').disabled = !myTurn || !lastPlay || lastPlay.by === 'host';
+        function renderGame() {
+            updateScoreboard();
 
-            // Opponent card backs
+            const isMyTurn = currentTurn === 'host' && !gameOver;
+            document.getElementById('player-name-display').textContent = myName;
+            document.getElementById('opponent-name').textContent = opponentName;
+            document.getElementById('player-card-count').textContent = myHand.length;
+            document.getElementById('opponent-card-count').textContent = botHand.length;
+
+            document.getElementById('player-turn-dot').className = `w-2.5 h-2.5 rounded-full ${
+                isMyTurn ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
+            }`;
+            document.getElementById('opponent-turn-dot').className = `w-2.5 h-2.5 rounded-full ${
+                !isMyTurn && !gameOver ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'
+            }`;
+
             const oppContainer = document.getElementById('opponent-cards');
             oppContainer.innerHTML = '';
             for (let i = 0; i < botHand.length; i++) {
-                const back = document.createElement('div');
-                back.className = 'card-back w-9 h-14 sm:w-11 sm:h-16 rounded-lg';
-                oppContainer.appendChild(back);
+                oppContainer.appendChild(createCardBackElement());
             }
 
-            // Table cards
-            const tableCards = document.getElementById('table-cards');
+            const tableContainer = document.getElementById('table-cards');
             const tableLabel = document.getElementById('table-combo-label');
-            tableCards.innerHTML = '';
+            tableContainer.innerHTML = '';
             if (lastPlay && lastPlay.cards.length > 0) {
-                lastPlay.cards.forEach(c => tableCards.appendChild(createCardElement(c, false)));
-                const who = lastPlay.by === 'host' ? myName : opponentName;
-                tableLabel.textContent = `${who} гаргав: ${lastPlay.combo.label}`;
+                lastPlay.cards.forEach(c => tableContainer.appendChild(createCardElement(c, { compact: true })));
+                const actor = lastPlay.by === 'host' ? myName : opponentName;
+                tableLabel.textContent = `${actor}: ${lastPlay.combo.label}`;
             } else {
-                tableLabel.textContent = 'Ширээ хоосон байна — дурын зөв хослол гаргаарай';
+                tableLabel.textContent = 'Ширээ хоосон байна — дурын зөв хослол гаргаж болно';
             }
 
-            // Player hand
             const handContainer = document.getElementById('player-hand');
             handContainer.innerHTML = '';
-            sortCards(myHand).forEach(card => {
-                handContainer.appendChild(createCardElement(card, true));
+            myHand.forEach(card => {
+                handContainer.appendChild(createCardElement(card, {
+                    selectable: true,
+                    selected: selectedIds.has(card.id),
+                    onClick: toggleSelectCard
+                }));
             });
+
+            document.getElementById('btn-play').disabled = !isMyTurn || selectedIds.size === 0;
+            document.getElementById('btn-pass').disabled = !isMyTurn || !lastPlay;
         }
 
-        // ==========================================
-        // 6. BOT / AI LOGIC
-        // ==========================================
-        function findBotMove(hand, prevCombo) {
-            const sorted = sortCards(hand);
-            if (!prevCombo) {
-                // Start with lowest single card
-                return [sorted[0]];
+        function toggleSelectCard(id) {
+            if (selectedIds.has(id)) {
+                selectedIds.delete(id);
+            } else {
+                selectedIds.add(id);
             }
-            if (prevCombo.type === 'single') {
-                const beat = sorted.find(c => c.power > prevCombo.highPower);
-                if (beat) return [beat];
-            } else if (prevCombo.type === 'pair') {
-                for (let i = 0; i < sorted.length - 1; i++) {
-                    if (sorted[i].rankVal === sorted[i + 1].rankVal && sorted[i + 1].power > prevCombo.highPower) {
-                        return [sorted[i], sorted[i + 1]];
-                    }
-                }
-            } else if (prevCombo.type === 'triple') {
-                for (let i = 0; i < sorted.length - 2; i++) {
-                    if (
-                        sorted[i].rankVal === sorted[i + 1].rankVal &&
-                        sorted[i + 1].rankVal === sorted[i + 2].rankVal &&
-                        sorted[i + 2].power > prevCombo.highPower
-                    ) {
-                        return [sorted[i], sorted[i + 1], sorted[i + 2]];
-                    }
-                }
-            }
-            return null;
-        }
-
-        function botMove() {
-            if (gameOver || currentTurn !== 'guest') return;
-            const prevCombo = (lastPlay && lastPlay.by !== 'guest') ? lastPlay.combo : null;
-            const chosen = findBotMove(botHand, prevCombo);
-
-            if (!chosen) {
-                setRefereeMessage(`${opponentName} өнжлөө. Одоо та дурын хослолоо гаргаарай!`);
-                showToast(`${opponentName} өнжлөө!`, '⏭');
-                lastPlay = null;
-                currentTurn = 'host';
-                renderGame();
-                return;
-            }
-
-            const analysis = analyzeComboWithReason(chosen);
-            const chosenIds = new Set(chosen.map(c => c.id));
-            botHand = botHand.filter(c => !chosenIds.has(c.id));
-            lastPlay = { by: 'guest', cards: chosen, combo: analysis.combo };
-            setRefereeMessage(`${opponentName} «${analysis.combo.label}» гаргалаа. Таны ээлж!`);
-
-            if (botHand.length === 0) {
-                finishRound('guest');
-                return;
-            }
-            currentTurn = 'host';
             renderGame();
         }
 
-        // ==========================================
-        // 7. ROUND, SCORE & GAME FLOW
-        // ==========================================
-        function getSelectedTargetScore() {
-            const customVal = parseInt(document.getElementById('input-custom-score').value, 10);
-            if (!isNaN(customVal) && customVal >= 1 && customVal <= 99) return customVal;
-            return targetScore;
+        function spawnConfetti() {
+            const colors = ['#fbbf24', '#34d399', '#60a5fa', '#f87171', '#c084fc'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece rounded-sm';
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDuration = `${1.8 + Math.random() * 1.8}s`;
+                piece.style.animationDelay = `${Math.random() * 0.4}s`;
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 4000);
+            }
         }
 
-        function startGame(resetScores = true) {
-            mode = 'bot';
-            myName = document.getElementById('input-player-name').value.trim() || 'Та';
-            opponentName = 'Компьютер';
+        function handleRoundWin(winnerSide) {
+            gameOver = true;
+            clearTimeout(botTimer);
+
+            if (winnerSide === 'host') {
+                hostScore += 1;
+            } else {
+                guestScore += 1;
+            }
+            updateScoreboard();
+
+            if (hostScore >= targetScore || guestScore >= targetScore) {
+                const matchWinnerName = hostScore >= targetScore ? myName : opponentName;
+                document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${matchWinnerName}!`;
+                document.getElementById('gameover-subtitle').textContent =
+                    hostScore >= targetScore
+                        ? `${myName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ!`
+                        : `${opponentName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
+                document.getElementById('gameover-scoreline').textContent =
+                    `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+                document.getElementById('modal-gameover').classList.remove('hidden');
+                spawnConfetti();
+                return;
+            }
+
+            const roundWinnerName = winnerSide === 'host' ? myName : opponentName;
+            document.getElementById('roundover-emoji').textContent = winnerSide === 'host' ? '🎉' : '🃏';
+            document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
+            document.getElementById('roundover-title').textContent = `${roundWinnerName} энэ үед хожлоо (+1 оноо)!`;
+            document.getElementById('roundover-target').textContent = String(targetScore);
+            document.getElementById('roundover-scoreline').textContent =
+                `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+            document.getElementById('modal-roundover').classList.remove('hidden');
+        }
+
+        function startRound(incrementRound = false) {
+            clearTimeout(botTimer);
+            if (incrementRound) roundNumber += 1;
             gameOver = false;
             selectedIds.clear();
             lastPlay = null;
 
-            if (resetScores) {
-                targetScore = getSelectedTargetScore();
-                hostScore = 0;
-                guestScore = 0;
-                roundNumber = 1;
-            } else {
-                roundNumber += 1;
-            }
-
-            const dealt = dealTwoHands();
-            myHand = dealt.hand1;
-            botHand = dealt.hand2;
-            currentTurn = dealt.starter;
+            const { hand1, hand2, starter } = dealTwoHands();
+            myHand = hand1;
+            botHand = hand2;
+            currentTurn = starter;
 
             document.getElementById('modal-roundover').classList.add('hidden');
             document.getElementById('modal-gameover').classList.add('hidden');
             showScreen('game');
+
+            const starterName = starter === 'host' ? myName : opponentName;
+            setRefereeMessage(`Үе ${roundNumber} эхэллээ! Хамгийн бага хөзөртэй ${starterName} эхэлнэ.`);
             renderGame();
 
-            if (currentTurn === 'host') {
-                setRefereeMessage(`Үе ${roundNumber} эхэллээ! Хамгийн бага хөзөр танд байгаа тул та эхэлнэ.`);
-                showToast(`Үе ${roundNumber}: Та эхэлнэ!`, '🃏');
-            } else {
-                setRefereeMessage(`Үе ${roundNumber} эхэллээ! ${opponentName} эхлэх эрхтэй.`);
-                showToast(`Үе ${roundNumber}: ${opponentName} эхэлнэ!`, '🤖');
-                setTimeout(botMove, 1000);
+            if (currentTurn === 'guest' && mode === 'bot') {
+                botTimer = setTimeout(botTakeTurn, 900);
             }
         }
 
-        function handlePlay() {
+        function startNewMatch(selectedMode = mode) {
+            mode = selectedMode;
+            hostScore = 0;
+            guestScore = 0;
+            roundNumber = 1;
+            startRound(false);
+        }
+
+        function handlePlayerPlay() {
             if (currentTurn !== 'host' || gameOver) return;
-            const chosen = sortCards(myHand.filter(c => selectedIds.has(c.id)));
-            const analysis = analyzeComboWithReason(chosen);
-            if (!analysis.combo) {
-                setRefereeMessage(analysis.error, true);
-                showToast(analysis.error, '⚠️', true);
+
+            const chosen = myHand.filter(c => selectedIds.has(c.id));
+            const analyzed = analyzeComboWithReason(chosen);
+            if (!analyzed.combo) {
+                setRefereeMessage(analyzed.error, true);
+                showToast(analyzed.error, '⚠️', true);
                 return;
             }
-            const prevCombo = (lastPlay && lastPlay.by !== 'host') ? lastPlay.combo : null;
-            const beatCheck = canBeatWithReason(analysis.combo, prevCombo);
-            if (!beatCheck.ok) {
-                setRefereeMessage(beatCheck.error, true);
-                showToast(beatCheck.error, '⚠️', true);
-                return;
+
+            if (lastPlay && lastPlay.by !== 'host') {
+                const beat = canBeatWithReason(analyzed.combo, lastPlay.combo);
+                if (!beat.ok) {
+                    setRefereeMessage(beat.error, true);
+                    showToast(beat.error, '🚫', true);
+                    return;
+                }
             }
 
             myHand = myHand.filter(c => !selectedIds.has(c.id));
             selectedIds.clear();
-            lastPlay = { by: 'host', cards: chosen, combo: analysis.combo };
-            setRefereeMessage(`Зөв нүүдэл! Та «${analysis.combo.label}» гаргалаа.`);
+            lastPlay = { by: 'host', cards: sortCards(chosen), combo: analyzed.combo };
+            setRefereeMessage(`${myName} «${analyzed.combo.label}» гаргалаа.`);
 
             if (myHand.length === 0) {
-                finishRound('host');
+                renderGame();
+                handleRoundWin('host');
                 return;
             }
+
             currentTurn = 'guest';
             renderGame();
-            setTimeout(botMove, 950);
+
+            if (mode === 'bot') {
+                botTimer = setTimeout(botTakeTurn, 850);
+            }
         }
 
-        function handlePass() {
-            if (currentTurn !== 'host' || gameOver || !lastPlay || lastPlay.by === 'host') return;
+        function handlePlayerPass() {
+            if (currentTurn !== 'host' || gameOver || !lastPlay) return;
             selectedIds.clear();
             lastPlay = null;
             currentTurn = 'guest';
-            setRefereeMessage('Та өнжлөө. Өрсөлдөгч дурын хослолоо гаргана.');
-            renderGame();
-            setTimeout(botMove, 900);
-        }
-
-        function finishRound(winnerRole) {
-            gameOver = true;
-            if (winnerRole === 'host') hostScore += 1;
-            else guestScore += 1;
+            setRefereeMessage(`${myName} өнжлөө. ${opponentName} ширээг шинээр эхлүүлнэ.`);
             renderGame();
 
-            if (hostScore >= targetScore || guestScore >= targetScore) {
-                const iWon = winnerRole === 'host';
-                const winnerName = iWon ? myName : opponentName;
-                document.getElementById('gameover-emoji').textContent = iWon ? '🏆' : '🥈';
-                document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${winnerName}!`;
-                document.getElementById('gameover-subtitle').textContent = iWon
-                    ? `Баяр хүргэе! Та зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`
-                    : `${opponentName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
-                document.getElementById('gameover-scoreline').textContent = `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
-                document.getElementById('modal-gameover').classList.remove('hidden');
-                if (iWon) launchConfetti();
-            } else {
-                const iWon = winnerRole === 'host';
-                document.getElementById('roundover-emoji').textContent = iWon ? '✨' : '😌';
-                document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
-                document.getElementById('roundover-title').textContent = iWon ? 'Та энэ үед хожлоо!' : `${opponentName} энэ үед хожлоо!`;
-                document.getElementById('roundover-target').textContent = targetScore;
-                document.getElementById('roundover-scoreline').textContent = `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
-                document.getElementById('modal-roundover').classList.remove('hidden');
+            if (mode === 'bot') {
+                botTimer = setTimeout(botTakeTurn, 800);
             }
         }
 
-        function launchConfetti() {
-            const colors = ['#fbbf24', '#34d399', '#f87171', '#60a5fa', '#ffffff'];
-            for (let i = 0; i < 45; i++) {
-                const piece = document.createElement('div');
-                piece.className = 'confetti-piece';
-                piece.style.left = `${Math.random() * 100}vw`;
-                piece.style.backgroundColor = colors[i % colors.length];
-                piece.style.animationDuration = `${2 + Math.random() * 2}s`;
-                piece.style.animationDelay = `${Math.random() * 0.4}s`;
-                document.body.appendChild(piece);
-                setTimeout(() => piece.remove(), 4500);
+        function findBotMove() {
+            const needBeat = lastPlay && lastPlay.by !== 'guest';
+
+            if (!needBeat) {
+                if (botHand.length > 0) {
+                    return { cards: [botHand[0]], combo: analyzeComboWithReason([botHand[0]]).combo };
+                }
+                return null;
             }
+
+            const prev = lastPlay.combo;
+            if (prev.type === 'single') {
+                for (const card of botHand) {
+                    const candidate = analyzeComboWithReason([card]).combo;
+                    if (canBeatWithReason(candidate, prev).ok) {
+                        return { cards: [card], combo: candidate };
+                    }
+                }
+            } else if (prev.type === 'pair') {
+                for (let i = 0; i < botHand.length - 1; i++) {
+                    if (botHand[i].rankVal === botHand[i + 1].rankVal) {
+                        const pair = [botHand[i], botHand[i + 1]];
+                        const candidate = analyzeComboWithReason(pair).combo;
+                        if (canBeatWithReason(candidate, prev).ok) {
+                            return { cards: pair, combo: candidate };
+                        }
+                    }
+                }
+            } else if (prev.type === 'triple') {
+                for (let i = 0; i < botHand.length - 2; i++) {
+                    if (botHand[i].rankVal === botHand[i + 1].rankVal && botHand[i + 1].rankVal === botHand[i + 2].rankVal) {
+                        const triple = [botHand[i], botHand[i + 1], botHand[i + 2]];
+                        const candidate = analyzeComboWithReason(triple).combo;
+                        if (canBeatWithReason(candidate, prev).ok) {
+                            return { cards: triple, combo: candidate };
+                        }
+                    }
+                }
+            }
+
+            return null;
         }
 
-        // ==========================================
-        // 8. ROOM INVITE & APPROVAL DEMO FLOW
-        // ==========================================
+        function botTakeTurn() {
+            if (currentTurn !== 'guest' || gameOver) return;
+
+            const move = findBotMove();
+            if (!move) {
+                lastPlay = null;
+                currentTurn = 'host';
+                setRefereeMessage(`${opponentName} өнжлөө! Одоо ${myName} шинэ хөзөр гаргаж болно.`);
+                renderGame();
+                return;
+            }
+
+            const moveIds = new Set(move.cards.map(c => c.id));
+            botHand = botHand.filter(c => !moveIds.has(c.id));
+            lastPlay = { by: 'guest', cards: sortCards(move.cards), combo: move.combo };
+            setRefereeMessage(`${opponentName} «${move.combo.label}» гаргалаа.`);
+
+            if (botHand.length === 0) {
+                renderGame();
+                handleRoundWin('guest');
+                return;
+            }
+
+            currentTurn = 'host';
+            renderGame();
+        }
+
+        function readPlayerName() {
+            const val = document.getElementById('input-player-name').value.trim();
+            return val || 'Та';
+        }
+
+        function initTargetScoreControls() {
+            const pills = document.querySelectorAll('.score-pill');
+            const customInput = document.getElementById('input-custom-score');
+
+            pills.forEach(pill => {
+                pill.addEventListener('click', () => {
+                    targetScore = Number(pill.dataset.score);
+                    customInput.value = '';
+                    pills.forEach(p => {
+                        const active = Number(p.dataset.score) === targetScore;
+                        p.className = active
+                            ? 'score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition'
+                            : 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
+                    });
+                });
+            });
+
+            customInput.addEventListener('input', () => {
+                const parsed = parseInt(customInput.value, 10);
+                if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) {
+                    targetScore = parsed;
+                    pills.forEach(p => {
+                        p.className = 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
+                    });
+                }
+            });
+        }
+
+        function activateJoinMode(code) {
+            const cleanCode = (code || '').trim().toUpperCase();
+            if (!cleanCode) {
+                showToast('Өрөөний кодоо оруулна уу.', '⚠️', true);
+                return;
+            }
+            roomId = cleanCode;
+            document.getElementById('join-room-code-display').textContent = cleanCode;
+            document.getElementById('home-host-actions').classList.add('hidden');
+            document.getElementById('home-join-actions').classList.remove('hidden');
+        }
+
         function openLobby() {
-            myName = document.getElementById('input-player-name').value.trim() || 'Зохион байгуулагч';
-            targetScore = getSelectedTargetScore();
+            myName = readPlayerName();
+            opponentName = 'Найз';
             roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
+
             const url = new URL(window.location.href);
             url.searchParams.set('room', roomId);
+            url.searchParams.set('score', String(targetScore));
+
             document.getElementById('invite-link-input').value = url.toString();
             document.getElementById('lobby-room-id').textContent = roomId;
-            document.getElementById('lobby-target-score').textContent = targetScore;
+            document.getElementById('lobby-target-score').textContent = String(targetScore);
             document.getElementById('incoming-request-card').classList.add('hidden');
             showScreen('lobby');
-            showToast('Өрөө үүслээ! Линкээ найз руугаа явуулаарай.', '🔗');
         }
 
-        // ==========================================
-        // 9. EVENT LISTENERS
-        // ==========================================
-        document.querySelectorAll('.score-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                targetScore = parseInt(btn.getAttribute('data-score'), 10);
-                document.getElementById('input-custom-score').value = '';
-                document.querySelectorAll('.score-pill').forEach(b => {
-                    b.className = 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
-                });
-                btn.className = 'score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition';
+        function bindEvents() {
+            initTargetScoreControls();
+
+            document.getElementById('btn-play-bot').addEventListener('click', () => {
+                myName = readPlayerName();
+                opponentName = 'Компьютер';
+                startNewMatch('bot');
             });
-        });
 
-        document.getElementById('btn-play-bot').addEventListener('click', () => startGame(true));
-        document.getElementById('btn-create-room').addEventListener('click', openLobby);
-        document.getElementById('btn-copy-link').addEventListener('click', () => {
-            const input = document.getElementById('invite-link-input');
-            input.select();
-            document.execCommand('copy');
-            showToast('Линк амжилттай хуулагдлаа!', '📋');
-        });
-        document.getElementById('btn-simulate-request').addEventListener('click', () => {
-            document.getElementById('request-player-name').textContent = 'Тэмүүлэн';
-            document.getElementById('incoming-request-card').classList.remove('hidden');
-            showToast('Тэмүүлэн тоглох хүсэлт илгээлээ!', '📩');
-        });
-        document.getElementById('btn-accept-request').addEventListener('click', () => {
-            opponentName = document.getElementById('request-player-name').textContent;
-            startGame(true);
-            showToast(`${opponentName}-ийг зөвшөөрлөө! Тоглоом эхэллээ.`, '✅');
-        });
-        document.getElementById('btn-decline-request').addEventListener('click', () => {
-            document.getElementById('incoming-request-card').classList.add('hidden');
-            showToast('Хүсэлтээс татгалзлаа.', '❌');
-        });
-        document.getElementById('btn-leave-lobby').addEventListener('click', () => showScreen('home'));
-        document.getElementById('btn-home').addEventListener('click', () => {
-            document.getElementById('modal-roundover').classList.add('hidden');
-            document.getElementById('modal-gameover').classList.add('hidden');
-            showScreen('home');
-        });
+            document.getElementById('btn-create-room').addEventListener('click', openLobby);
 
-        document.getElementById('btn-play').addEventListener('click', handlePlay);
-        document.getElementById('btn-pass').addEventListener('click', handlePass);
-        document.getElementById('btn-clear-selection').addEventListener('click', () => {
-            selectedIds.clear();
-            renderGame();
-        });
+            document.getElementById('btn-join-by-code').addEventListener('click', () => {
+                activateJoinMode(document.getElementById('input-join-code').value);
+            });
 
-        document.getElementById('btn-next-round').addEventListener('click', () => startGame(false));
-        document.getElementById('btn-play-again').addEventListener('click', () => startGame(true));
-        document.getElementById('btn-gameover-home').addEventListener('click', () => {
-            document.getElementById('modal-gameover').classList.add('hidden');
-            showScreen('home');
-        });
+            document.getElementById('input-join-code').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    activateJoinMode(document.getElementById('input-join-code').value);
+                }
+            });
 
-        document.getElementById('btn-open-rules').addEventListener('click', () => {
-            document.getElementById('modal-rules').classList.remove('hidden');
-        });
-        document.getElementById('btn-close-rules').addEventListener('click', () => {
-            document.getElementById('modal-rules').classList.add('hidden');
-        });
-        document.getElementById('modal-rules').addEventListener('click', (e) => {
-            if (e.target.id === 'modal-rules') e.target.classList.add('hidden');
-        });
+            document.getElementById('btn-copy-code').addEventListener('click', () => {
+                if (!roomId) return;
+                navigator.clipboard?.writeText(roomId).catch(() => {});
+                showToast(`Өрөөний код (${roomId}) хуулагдлаа!`, '🔑');
+            });
+
+            document.getElementById('btn-copy-link').addEventListener('click', () => {
+                const input = document.getElementById('invite-link-input');
+                input.select();
+                navigator.clipboard?.writeText(input.value).catch(() => {});
+                showToast('Урилгын линк хуулагдлаа!', '📋');
+            });
+
+            document.getElementById('btn-simulate-request').addEventListener('click', () => {
+                document.getElementById('request-player-name').textContent = 'Тэмүүлэн';
+                document.getElementById('incoming-request-card').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-accept-request').addEventListener('click', () => {
+                opponentName = document.getElementById('request-player-name').textContent || 'Найз';
+                document.getElementById('incoming-request-card').classList.add('hidden');
+                showToast(`${opponentName}-ийн хүсэлтийг зөвшөөрлөө!`, '✅');
+                startNewMatch('bot');
+            });
+
+            document.getElementById('btn-decline-request').addEventListener('click', () => {
+                document.getElementById('incoming-request-card').classList.add('hidden');
+                showToast('Хүсэлтээс татгалзлаа.', '❌');
+            });
+
+            document.getElementById('btn-leave-lobby').addEventListener('click', () => {
+                showScreen('home');
+            });
+
+            document.getElementById('btn-home').addEventListener('click', () => {
+                clearTimeout(botTimer);
+                document.getElementById('modal-roundover').classList.add('hidden');
+                document.getElementById('modal-gameover').classList.add('hidden');
+                showScreen('home');
+            });
+
+            document.getElementById('btn-play').addEventListener('click', handlePlayerPlay);
+            document.getElementById('btn-pass').addEventListener('click', handlePlayerPass);
+            document.getElementById('btn-clear-selection').addEventListener('click', () => {
+                selectedIds.clear();
+                renderGame();
+            });
+
+            document.getElementById('btn-next-round').addEventListener('click', () => startRound(true));
+            document.getElementById('btn-play-again').addEventListener('click', () => startNewMatch(mode));
+            document.getElementById('btn-gameover-home').addEventListener('click', () => {
+                document.getElementById('modal-gameover').classList.add('hidden');
+                showScreen('home');
+            });
+
+            document.getElementById('btn-open-rules').addEventListener('click', () => {
+                document.getElementById('modal-rules').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-rules').addEventListener('click', () => {
+                document.getElementById('modal-rules').classList.add('hidden');
+            });
+
+            const params = new URLSearchParams(window.location.search);
+            const joinedRoom = params.get('room');
+            const joinedScore = parseInt(params.get('score') || '', 10);
+            if (!Number.isNaN(joinedScore) && joinedScore >= 1 && joinedScore <= 99) {
+                targetScore = joinedScore;
+            }
+            if (joinedRoom) {
+                document.getElementById('input-join-code').value = joinedRoom;
+                activateJoinMode(joinedRoom);
+            }
+
+            document.getElementById('btn-send-request').addEventListener('click', () => {
+                myName = readPlayerName();
+                showToast(`${roomId || 'Өрөө'} рүү хүсэлт илгээлээ!`, '📩');
+            });
+            document.getElementById('btn-cancel-join').addEventListener('click', () => {
+                document.getElementById('home-join-actions').classList.add('hidden');
+                document.getElementById('home-host-actions').classList.remove('hidden');
+            });
+        }
+
+        bindEvents();
     </script>
 </body>
 </html>
