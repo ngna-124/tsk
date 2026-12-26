@@ -1,44 +1,920 @@
 <!DOCTYPE html>
-<html>
+<html lang="mn">
 <head>
-    
-<h1>Харин чамд нэг юм хэлэх гээд</h1>
-    
-<style>
-button {
-  border: none;
-  color: white;
-  padding: 10px 30px;
-  text-align: center;
-  font-size: 50px;
-  margin: 4px 2px;
-  cursor: pointer;
-  background-color: black;
-}
-
-textarea{
-    border: none;
-    text-align: center;
-    padding: 200px 200px;
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>13 Хөзөр Онлайн</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 30%, #0f5132 0%, #06321f 55%, #021a10 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .felt-table {
+            background: radial-gradient(circle at 50% 45%, #116b41 0%, #0b4a2c 65%, #07331e 100%);
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.55), 0 20px 50px rgba(0, 0, 0, 0.6);
+            border: 4px solid rgba(251, 191, 36, 0.55);
+        }
+        .playing-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+            user-select: none;
+            cursor: pointer;
+        }
+        .playing-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 22px rgba(0, 0, 0, 0.45);
+        }
+        .playing-card.selected {
+            transform: translateY(-20px) scale(1.04);
+            box-shadow: 0 16px 28px rgba(251, 191, 36, 0.45), 0 0 0 3px #fbbf24;
+            z-index: 30;
+        }
+        .card-back {
+            background: repeating-linear-gradient(
+                45deg,
+                #7f1d1d,
+                #7f1d1d 6px,
+                #991b1b 6px,
+                #991b1b 12px
+            );
+            border: 2px solid #fef3c7;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.85) translateY(12px); opacity: 0; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s ease-out forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0.2; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: -12px;
+            width: 10px;
+            height: 16px;
+            z-index: 100;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+    </style>
 </head>
+<body class="text-white flex flex-col min-h-screen">
 
-<body>
+    <!-- Top Navigation Header -->
+    <header class="w-full max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 flex items-center justify-center shadow-lg border border-amber-200 text-emerald-950 font-black text-lg">
+                13
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-amber-200 leading-tight">13 Хөзөр Онлайн</h1>
+                <p class="text-[11px] text-emerald-200/75">Thirteen • Шударга шүүгч систем</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="btn-open-rules" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-bold transition shadow-md">
+                📖 Дүрэм & Тактик
+            </button>
+            <button id="btn-home" type="button" class="hidden px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition">
+                Нүүр
+            </button>
+        </div>
+    </header>
 
-<button onclick="daralt()">Дар</button>
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-4"></div>
 
-<br></br>
+    <!-- Main App Container -->
+    <main class="w-full max-w-6xl mx-auto px-3 sm:px-4 pb-6 flex-1 flex flex-col items-center justify-center">
 
-<textarea id="area"></textarea>
+        <!-- 1. HOME / SETUP SCREEN -->
+        <section id="screen-home" class="w-full max-w-md felt-table rounded-3xl p-6 sm:p-8 text-center animate-pop">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-bold mb-4">
+                <span>♠</span><span>♣</span><span>♦</span><span>♥</span>
+                <span>Шударга Fisher-Yates холигч</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Тавтай морил!</h2>
+            <p class="text-xs sm:text-sm text-emerald-100/80 mb-6">
+                Найз руугаа линк явуулж хүсэлтийг нь зөвшөөрөөд тоглох, эсвэл шууд компьютерийн эсрэг туршиж үзээрэй.
+            </p>
 
-<script>
-function daralt() {
-    let res = "Чамайг маш их санаж байнa\n хайртай шүү❤️";
-    
-    document.getElementById("area").value = res;
-}
-</script>
+            <!-- Player Name Input -->
+            <div class="mb-4 text-left">
+                <label for="input-player-name" class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Таны нэр</label>
+                <input id="input-player-name" type="text" maxlength="16" placeholder="Жишээ нь: Бат-Эрдэнэ"
+                    class="w-full px-4 py-3 rounded-2xl bg-black/25 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium transition">
+            </div>
 
+            <!-- Target Score Selector -->
+            <div id="target-score-selector" class="mb-6 text-left">
+                <label class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Зорилтот оноо (Хэдээр үзэх вэ?)</label>
+                <div class="grid grid-cols-4 gap-2">
+                    <button type="button" data-score="3" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">3</button>
+                    <button type="button" data-score="5" class="score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition">5</button>
+                    <button type="button" data-score="10" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">10</button>
+                    <input id="input-custom-score" type="number" min="1" max="99" placeholder="Бусад"
+                        class="w-full px-2 py-2 rounded-xl bg-black/25 border border-white/20 text-center text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-amber-400 font-bold text-sm transition">
+                </div>
+            </div>
+
+            <!-- Host Actions -->
+            <div id="home-host-actions" class="space-y-3">
+                <button id="btn-play-bot" type="button"
+                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 hover:brightness-105 text-emerald-950 font-black text-sm sm:text-base shadow-xl border border-amber-200 transition transform active:scale-95">
+                    🤖 Компьютерийн эсрэг турших
+                </button>
+                <button id="btn-create-room" type="button"
+                    class="w-full py-3.5 rounded-2xl bg-emerald-600/80 hover:bg-emerald-500/90 text-white font-bold text-sm border border-emerald-300/40 shadow-lg transition transform active:scale-95">
+                    🔗 Найзтайгаа тоглох өрөө үүсгэх
+                </button>
+            </div>
+
+            <!-- Join Actions (when URL has ?room=...) -->
+            <div id="home-join-actions" class="hidden space-y-3">
+                <div class="p-3 rounded-2xl bg-amber-400/15 border border-amber-400/35 text-amber-200 text-sm font-medium">
+                    Өрөөний код: <span id="join-room-code-display" class="font-black tracking-widest text-white"></span>
+                </div>
+                <button id="btn-send-request" type="button"
+                    class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 font-black text-sm shadow-lg transition">
+                    📩 Тоглох хүсэлт илгээх
+                </button>
+                <button id="btn-cancel-join" type="button"
+                    class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition">
+                    Буцах
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. LOBBY / INVITE & APPROVAL SCREEN -->
+        <section id="screen-lobby" class="hidden w-full max-w-md felt-table rounded-3xl p-6 sm:p-8 text-center animate-pop">
+            <h2 id="lobby-title" class="text-xl sm:text-2xl font-extrabold text-amber-200 mb-1">Найзаа хүлээж байна...</h2>
+            <p id="lobby-subtitle" class="text-xs text-emerald-100/80 mb-5">Доорх линкийг хуулж найз руугаа явуулаарай</p>
+
+            <div class="mb-4 flex gap-2">
+                <input id="invite-link-input" type="text" readonly
+                    class="flex-1 px-3 py-2.5 rounded-xl bg-black/35 border border-white/20 text-xs text-amber-100 font-mono focus:outline-none">
+                <button id="btn-copy-link" type="button"
+                    class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs shadow transition">
+                    Хуулах
+                </button>
+            </div>
+            <p class="text-[11px] text-emerald-200/75 mb-5">
+                Өрөөний код: <strong id="lobby-room-id" class="text-white"></strong> • Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong>
+            </p>
+
+            <!-- Incoming Friend Request Card (Approval Demo / Flow) -->
+            <div id="incoming-request-card" class="hidden p-4 rounded-2xl bg-black/40 border-2 border-amber-400 shadow-xl mb-4 animate-pop">
+                <p class="text-xs text-amber-300 font-bold uppercase tracking-wider mb-1">Тоглох хүсэлт ирлээ</p>
+                <p class="text-base font-extrabold text-white mb-4"><span id="request-player-name">Найз</span> тантай тоглохыг хүсэж байна</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="btn-accept-request" type="button"
+                        class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-xs shadow transition">
+                        ✅ Зөвшөөрөх
+                    </button>
+                    <button id="btn-decline-request" type="button"
+                        class="py-2.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs shadow transition">
+                        ❌ Татгалзах
+                    </button>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btn-simulate-request" type="button"
+                    class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-200 text-xs font-bold transition">
+                    🧪 Найзын хүсэлт ирснийг туршиж үзэх
+                </button>
+                <button id="btn-leave-lobby" type="button"
+                    class="w-full py-2.5 rounded-xl bg-black/25 hover:bg-black/40 text-white/80 text-xs font-semibold transition">
+                    Өрөөнөөс гарах
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. ACTIVE GAME TABLE -->
+        <section id="screen-game" class="hidden w-full flex-1 flex flex-col justify-between gap-3">
+
+            <!-- Live Scoreboard -->
+            <div class="w-full max-w-2xl mx-auto flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/45 border border-amber-400/35 backdrop-blur-md shadow-xl">
+                <div id="score-pill-me" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
+                    <span id="sb-my-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Та</span>
+                    <span id="sb-my-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
+                </div>
+                <div class="flex flex-col items-center leading-tight">
+                    <span id="sb-round-badge" class="text-xs font-black uppercase tracking-wider text-amber-200">Үе 1</span>
+                    <span class="text-[10px] text-emerald-200/75">Зорилтот оноо</span>
+                </div>
+                <div id="score-pill-opp" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
+                    <span id="sb-opp-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
+                    <span id="sb-opp-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Компьютер</span>
+                </div>
+            </div>
+
+            <!-- Main Felt Table -->
+            <div class="w-full flex-1 felt-table rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 relative min-h-[540px]">
+
+                <!-- Opponent Area (Top) -->
+                <div class="flex flex-col items-center gap-2">
+                    <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
+                        <span id="opponent-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                        <span id="opponent-name" class="text-xs font-bold text-white">Компьютер</span>
+                        <span class="text-xs font-extrabold text-amber-300">(<span id="opponent-card-count">13</span> хөзөр)</span>
+                    </div>
+                    <div id="opponent-cards" class="flex items-center justify-center flex-wrap max-w-full min-h-[54px] -space-x-5 sm:-space-x-6 px-4"></div>
+                </div>
+
+                <!-- Center Table & Auto-Referee Panel -->
+                <div class="flex-1 flex flex-col items-center justify-center gap-3 my-1">
+                    <!-- Auto-Referee Status Banner -->
+                    <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-lg shadow-lg">
+                        <p id="referee-text" class="text-xs sm:text-sm font-bold text-amber-200">
+                            ⚖️ Шүүгч: Тоглоом эхлэхэд бэлэн байна.
+                        </p>
+                    </div>
+
+                    <!-- Last Played Cards on Table -->
+                    <div id="table-cards-area" class="min-h-[115px] w-full max-w-xl rounded-2xl border-2 border-dashed border-amber-300/25 bg-black/20 flex flex-col items-center justify-center p-3 gap-1.5">
+                        <div id="table-cards" class="flex items-center justify-center flex-wrap gap-2"></div>
+                        <p id="table-combo-label" class="text-[11px] font-bold text-emerald-200/80">Ширээ хоосон байна</p>
+                    </div>
+                </div>
+
+                <!-- Player Controls & Hand Area (Bottom) -->
+                <div class="flex flex-col items-center gap-3">
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button id="btn-play" type="button"
+                            class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-950 font-black text-sm shadow-lg border border-amber-200 transition transform active:scale-95">
+                            🃏 Гаргах
+                        </button>
+                        <button id="btn-pass" type="button"
+                            class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm border border-white/25 shadow transition transform active:scale-95">
+                            ⏭ Өнжих
+                        </button>
+                        <button id="btn-clear-selection" type="button"
+                            class="px-4 py-2.5 rounded-2xl bg-black/30 hover:bg-black/45 text-emerald-100 font-semibold text-xs border border-white/15 transition">
+                            Цэвэрлэх
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
+                        <span id="player-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                        <span id="player-name-display" class="text-xs font-bold text-white">Та</span>
+                        <span class="text-xs font-extrabold text-amber-300">(<span id="player-card-count">13</span> хөзөр)</span>
+                    </div>
+
+                    <div id="player-hand" class="w-full flex items-end justify-center flex-wrap gap-1.5 sm:gap-2 pb-1 min-h-[118px] pt-5"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Rules & Tactics Modal -->
+    <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 text-left shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+                <h3 class="text-xl font-black text-amber-300">📖 Дүрэм & Тактик (13 Хөзөр)</h3>
+                <button id="btn-close-rules" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+            </div>
+            <div class="space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <h4 class="font-extrabold text-amber-200 mb-1">1. Хөзөр ба өнгөний эрэмбэ</h4>
+                    <p><strong>Тооны эрэмбэ:</strong> <span class="text-amber-300 font-bold">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2</span></p>
+                    <p class="mt-1"><strong>Өнгөний эрэмбэ:</strong> <span class="text-amber-300 font-bold">♠ (Гир) &lt; ♣ (Цэцэг) &lt; ♦ (Дөрвөлжин) &lt; ♥ (Бунд)</span></p>
+                    <p class="mt-1 text-emerald-300">Хамгийн бага хөзөр <strong>3♠</strong>, хамгийн том хөзөр <strong>2♥</strong>.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <h4 class="font-extrabold text-amber-200 mb-1">2. Зөвшөөрөгдөх хослолууд (5 хөзөр орно)</h4>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong>Ганц:</strong> 1 дурын хөзөр.</li>
+                        <li><strong>Хос:</strong> Ижил тоотой 2 хөзөр (жишээ нь: 7♣, 7♥).</li>
+                        <li><strong>Гурвал:</strong> Ижил тоотой 3 хөзөр.</li>
+                        <li><strong>Дараалал (3+ хөзөр):</strong> Дараалсан тоотой 3 ба түүнээс дээш хөзөр (жишээ нь <strong>5 хөзрийн дараалал:</strong> 3-4-5-6-7, 10-J-Q-K-A). <span class="text-rose-300 font-semibold">«2» тоо дараалалд ордоггүй!</span></li>
+                        <li><strong>Дөрвөл (Бөмбөг):</strong> Ижил тоотой 4 хөзөр. Ганц «2»-ыг ч дарах хүчтэй!</li>
+                    </ul>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-400/30">
+                    <h4 class="font-extrabold text-emerald-300 mb-1">3. Хожих тактик</h4>
+                    <ul class="list-disc list-inside space-y-1 text-emerald-100/90">
+                        <li>Бага хөзөр болон урт дарааллаа эрт гаргаж, гар дахь хөзрийн тоогоо цөөл.</li>
+                        <li><strong>2</strong> болон <strong>A</strong> хөзрөө эргэлтийн чухал мөчид хадгал.</li>
+                        <li>Өрсөлдөгч цөөн хөзөртэй үед том хослолоор гарах эрхийг нь булаа.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Round Over Modal -->
+    <div id="modal-roundover" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-emerald-400/60 rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl animate-pop">
+            <div id="roundover-emoji" class="text-5xl mb-2">✨</div>
+            <p id="roundover-round-label" class="text-xs font-bold uppercase tracking-widest text-emerald-300 mb-1">Үе 1 дууслаа</p>
+            <h3 id="roundover-title" class="text-2xl font-black text-white mb-3">Та энэ үед хожлоо!</h3>
+            <div class="mb-5 p-3 rounded-2xl bg-white/5 border border-white/10">
+                <p class="text-[11px] text-emerald-200/80 mb-1">Одоогийн оноо (Зорилтот: <span id="roundover-target">5</span>)</p>
+                <p id="roundover-scoreline" class="text-xl font-black text-amber-300">Та 1 - 0 Компьютер</p>
+            </div>
+            <button id="btn-next-round" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-emerald-500 hover:brightness-105 text-emerald-950 font-black text-sm shadow-lg transition">
+                Дараагийн үе эхлүүлэх
+            </button>
+        </div>
+    </div>
+
+    <!-- Match Winner Celebration Modal -->
+    <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400 rounded-3xl max-w-sm w-full p-7 text-center shadow-2xl animate-pop">
+            <div id="gameover-emoji" class="text-6xl mb-3">🏆</div>
+            <p class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">Тоглолт дууслаа</p>
+            <h3 id="gameover-title" class="text-2xl font-black text-amber-300 mb-2">ЯЛАГЧ: Та!</h3>
+            <p id="gameover-subtitle" class="text-sm text-slate-300 mb-4">Та зорилтот оноонд түрүүлж хүрлээ.</p>
+            <div class="mb-6 p-3 rounded-2xl bg-amber-400/10 border border-amber-400/35">
+                <p class="text-[11px] text-amber-200/80 mb-1">Эцсийн оноо</p>
+                <p id="gameover-scoreline" class="text-xl font-black text-white">Та 5 - 2 Компьютер</p>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <button id="btn-play-again" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-emerald-950 font-black text-sm shadow-lg transition">
+                    🔄 Дахин тоглох (оноо тэглэх)
+                </button>
+                <button id="btn-gameover-home" type="button" class="w-full py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition">
+                    Үндсэн цэс рүү буцах
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONSTANTS & CARD DEFINITIONS
+        // ==========================================
+        const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
+        const SUITS = [
+            { symbol: '♠', name: 'Гир', color: 'text-slate-900', value: 0 },
+            { symbol: '♣', name: 'Цэцэг', color: 'text-slate-900', value: 1 },
+            { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 2 },
+            { symbol: '♥', name: 'Бунд', color: 'text-red-600', value: 3 }
+        ];
+
+        // ==========================================
+        // 2. GAME STATE
+        // ==========================================
+        let mode = 'bot'; // 'bot' | 'online'
+        let myName = 'Та';
+        let opponentName = 'Компьютер';
+        let myHand = [];
+        let botHand = [];
+        let selectedIds = new Set();
+        let lastPlay = null; // { by: 'host'|'guest', cards: [], combo: {} }
+        let currentTurn = 'host';
+        let gameOver = false;
+
+        let targetScore = 5;
+        let hostScore = 0;
+        let guestScore = 0;
+        let roundNumber = 1;
+        let roomId = null;
+
+        // ==========================================
+        // 3. DECK, SHUFFLE & INTEGRITY CHECK
+        // ==========================================
+        function createDeck() {
+            const deck = [];
+            for (let r = 0; r < RANKS.length; r++) {
+                for (let s = 0; s < SUITS.length; s++) {
+                    deck.push({
+                        id: `${RANKS[r]}${SUITS[s].symbol}`,
+                        rank: RANKS[r],
+                        rankVal: r,
+                        suit: SUITS[s].symbol,
+                        suitVal: s,
+                        color: SUITS[s].color,
+                        power: r * 4 + s
+                    });
+                }
+            }
+            return deck;
+        }
+
+        function fisherYatesShuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function sortCards(cards) {
+            return [...cards].sort((a, b) => a.power - b.power);
+        }
+
+        // Guarantee zero duplicate cards between two hands using Set
+        function verifyUniqueHands(hand1, hand2) {
+            const seen = new Set();
+            for (const c of [...hand1, ...hand2]) {
+                if (seen.has(c.id)) {
+                    throw new Error(`Давхцсан хөзөр илэрлээ: ${c.id}`);
+                }
+                seen.add(c.id);
+            }
+            return true;
+        }
+
+        function dealTwoHands() {
+            const deck = fisherYatesShuffle(createDeck());
+            const hand1 = sortCards(deck.slice(0, 13));
+            const hand2 = sortCards(deck.slice(13, 26));
+            verifyUniqueHands(hand1, hand2);
+
+            // Lowest card starts the round
+            const starter = hand1[0].power < hand2[0].power ? 'host' : 'guest';
+            return { hand1, hand2, starter };
+        }
+
+        // ==========================================
+        // 4. AUTO-REFEREE & 13 RULES ENGINE
+        // ==========================================
+        function analyzeComboWithReason(cards) {
+            if (!cards || cards.length === 0) {
+                return { combo: null, error: 'Эхлээд гаргах хөзрөө сонгоно уу.' };
+            }
+            const sorted = sortCards(cards);
+            const len = sorted.length;
+            const highCard = sorted[len - 1];
+
+            if (len === 1) {
+                return { combo: { type: 'single', label: 'Ганц хөзөр', length: 1, highPower: highCard.power } };
+            }
+            if (len === 2) {
+                if (sorted[0].rankVal === sorted[1].rankVal) {
+                    return { combo: { type: 'pair', label: 'Хос', length: 2, highPower: highCard.power } };
+                }
+                return { combo: null, error: '2 хөзөр гаргахдаа ижил тоотой ХОС сонгоно уу.' };
+            }
+            if (len === 3) {
+                if (sorted[0].rankVal === sorted[1].rankVal && sorted[1].rankVal === sorted[2].rankVal) {
+                    return { combo: { type: 'triple', label: 'Гурвал', length: 3, highPower: highCard.power } };
+                }
+            }
+            if (len === 4) {
+                if (sorted.every(c => c.rankVal === sorted[0].rankVal)) {
+                    return { combo: { type: 'bomb', label: 'Дөрвөл (БӨМБӨГ!)', length: 4, highPower: highCard.power } };
+                }
+            }
+            if (len >= 3) {
+                if (sorted.some(c => c.rank === '2')) {
+                    return { combo: null, error: '«2» тоо дараалалд ордоггүй! Өөр хөзөр сонгоно уу.' };
+                }
+                let isStraight = true;
+                for (let i = 1; i < len; i++) {
+                    if (sorted[i].rankVal !== sorted[i - 1].rankVal + 1) {
+                        isStraight = false;
+                        break;
+                    }
+                }
+                if (isStraight) {
+                    return { combo: { type: 'straight', label: `${len}-тай дараалал`, length: len, highPower: highCard.power } };
+                }
+            }
+
+            return {
+                combo: null,
+                error: 'Буруу хослол! Ганц, хос, гурвал, дөрвөл эсвэл 3+ дараалал (жишээ нь 3-4-5-6-7) сонгоно уу.'
+            };
+        }
+
+        function canBeatWithReason(newCombo, prevCombo) {
+            if (!prevCombo) return { ok: true };
+
+            // Four-of-a-kind bomb beats a single '2' or a smaller bomb
+            if (newCombo.type === 'bomb') {
+                if (prevCombo.type === 'single' && Math.floor(prevCombo.highPower / 4) === 12) {
+                    return { ok: true };
+                }
+                if (prevCombo.type === 'bomb') {
+                    return newCombo.highPower > prevCombo.highPower
+                        ? { ok: true }
+                        : { ok: false, error: 'Таны бөмбөг ширээн дээрх бөмбөгнөөс жижиг байна.' };
+                }
+                return { ok: true };
+            }
+
+            if (newCombo.type !== prevCombo.type) {
+                return {
+                    ok: false,
+                    error: `Ширээн дээр «${prevCombo.label}» байгаа тул та заавал «${prevCombo.label}» гаргана уу.`
+                };
+            }
+            if (newCombo.type === 'straight' && newCombo.length !== prevCombo.length) {
+                return {
+                    ok: false,
+                    error: `Өрсөлдөгч ${prevCombo.length} хөзөртэй дараалал гаргасан тул та заавал ${prevCombo.length} хөзөртэй дараалал гаргана уу.`
+                };
+            }
+            if (newCombo.highPower <= prevCombo.highPower) {
+                return {
+                    ok: false,
+                    error: 'Таны сонгосон хөзрүүд ширээн дээрх хөзрүүдээс жижиг байна.'
+                };
+            }
+            return { ok: true };
+        }
+
+        // ==========================================
+        // 5. UI HELPERS & RENDERING
+        // ==========================================
+        function showScreen(name) {
+            ['home', 'lobby', 'game'].forEach(s => {
+                document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+            });
+            document.getElementById('btn-home').classList.toggle('hidden', name === 'home');
+        }
+
+        function setRefereeMessage(msg, isError = false) {
+            const el = document.getElementById('referee-text');
+            el.textContent = `⚖️ Шүүгч: ${msg}`;
+            el.className = isError
+                ? 'text-xs sm:text-sm font-bold text-rose-300'
+                : 'text-xs sm:text-sm font-bold text-amber-200';
+        }
+
+        function showToast(msg, icon = 'ℹ️', isError = false) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 border animate-pop ${
+                isError
+                    ? 'bg-rose-950/95 border-rose-400 text-rose-100'
+                    : 'bg-slate-900/95 border-amber-400/70 text-amber-100'
+            }`;
+            toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function createCardElement(card, selectable = false) {
+            const div = document.createElement('div');
+            const isSelected = selectedIds.has(card.id);
+            div.className = `playing-card rounded-xl w-14 h-20 sm:w-16 sm:h-24 p-1.5 flex flex-col justify-between border border-slate-300 ${isSelected ? 'selected' : ''}`;
+            div.innerHTML = `
+                <div class="flex flex-col items-start leading-none ${card.color}">
+                    <span class="text-sm sm:text-base font-black">${card.rank}</span>
+                    <span class="text-xs sm:text-sm">${card.suit}</span>
+                </div>
+                <div class="text-center text-xl sm:text-2xl ${card.color} leading-none">${card.suit}</div>
+                <div class="flex justify-end leading-none ${card.color} opacity-75">
+                    <span class="text-[10px] font-bold">${card.rank}${card.suit}</span>
+                </div>
+            `;
+            if (selectable) {
+                div.addEventListener('click', () => {
+                    if (currentTurn !== 'host' || gameOver) return;
+                    if (selectedIds.has(card.id)) selectedIds.delete(card.id);
+                    else selectedIds.add(card.id);
+                    renderGame();
+                });
+            }
+            return div;
+        }
+
+        function renderGame() {
+            // Names & counts
+            document.getElementById('player-name-display').textContent = myName;
+            document.getElementById('opponent-name').textContent = opponentName;
+            document.getElementById('player-card-count').textContent = myHand.length;
+            document.getElementById('opponent-card-count').textContent = botHand.length;
+
+            // Scoreboard
+            document.getElementById('sb-my-name').textContent = myName;
+            document.getElementById('sb-opp-name').textContent = opponentName;
+            document.getElementById('sb-my-score').textContent = `${hostScore} / ${targetScore}`;
+            document.getElementById('sb-opp-score').textContent = `${guestScore} / ${targetScore}`;
+            document.getElementById('sb-round-badge').textContent = `Үе ${roundNumber}`;
+
+            const myTurn = currentTurn === 'host' && !gameOver;
+            document.getElementById('player-turn-dot').className = myTurn ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+            document.getElementById('opponent-turn-dot').className = (!myTurn && !gameOver) ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+
+            document.getElementById('btn-play').disabled = !myTurn;
+            document.getElementById('btn-pass').disabled = !myTurn || !lastPlay || lastPlay.by === 'host';
+
+            // Opponent card backs
+            const oppContainer = document.getElementById('opponent-cards');
+            oppContainer.innerHTML = '';
+            for (let i = 0; i < botHand.length; i++) {
+                const back = document.createElement('div');
+                back.className = 'card-back w-9 h-14 sm:w-11 sm:h-16 rounded-lg';
+                oppContainer.appendChild(back);
+            }
+
+            // Table cards
+            const tableCards = document.getElementById('table-cards');
+            const tableLabel = document.getElementById('table-combo-label');
+            tableCards.innerHTML = '';
+            if (lastPlay && lastPlay.cards.length > 0) {
+                lastPlay.cards.forEach(c => tableCards.appendChild(createCardElement(c, false)));
+                const who = lastPlay.by === 'host' ? myName : opponentName;
+                tableLabel.textContent = `${who} гаргав: ${lastPlay.combo.label}`;
+            } else {
+                tableLabel.textContent = 'Ширээ хоосон байна — дурын зөв хослол гаргаарай';
+            }
+
+            // Player hand
+            const handContainer = document.getElementById('player-hand');
+            handContainer.innerHTML = '';
+            sortCards(myHand).forEach(card => {
+                handContainer.appendChild(createCardElement(card, true));
+            });
+        }
+
+        // ==========================================
+        // 6. BOT / AI LOGIC
+        // ==========================================
+        function findBotMove(hand, prevCombo) {
+            const sorted = sortCards(hand);
+            if (!prevCombo) {
+                // Start with lowest single card
+                return [sorted[0]];
+            }
+            if (prevCombo.type === 'single') {
+                const beat = sorted.find(c => c.power > prevCombo.highPower);
+                if (beat) return [beat];
+            } else if (prevCombo.type === 'pair') {
+                for (let i = 0; i < sorted.length - 1; i++) {
+                    if (sorted[i].rankVal === sorted[i + 1].rankVal && sorted[i + 1].power > prevCombo.highPower) {
+                        return [sorted[i], sorted[i + 1]];
+                    }
+                }
+            } else if (prevCombo.type === 'triple') {
+                for (let i = 0; i < sorted.length - 2; i++) {
+                    if (
+                        sorted[i].rankVal === sorted[i + 1].rankVal &&
+                        sorted[i + 1].rankVal === sorted[i + 2].rankVal &&
+                        sorted[i + 2].power > prevCombo.highPower
+                    ) {
+                        return [sorted[i], sorted[i + 1], sorted[i + 2]];
+                    }
+                }
+            }
+            return null;
+        }
+
+        function botMove() {
+            if (gameOver || currentTurn !== 'guest') return;
+            const prevCombo = (lastPlay && lastPlay.by !== 'guest') ? lastPlay.combo : null;
+            const chosen = findBotMove(botHand, prevCombo);
+
+            if (!chosen) {
+                setRefereeMessage(`${opponentName} өнжлөө. Одоо та дурын хослолоо гаргаарай!`);
+                showToast(`${opponentName} өнжлөө!`, '⏭');
+                lastPlay = null;
+                currentTurn = 'host';
+                renderGame();
+                return;
+            }
+
+            const analysis = analyzeComboWithReason(chosen);
+            const chosenIds = new Set(chosen.map(c => c.id));
+            botHand = botHand.filter(c => !chosenIds.has(c.id));
+            lastPlay = { by: 'guest', cards: chosen, combo: analysis.combo };
+            setRefereeMessage(`${opponentName} «${analysis.combo.label}» гаргалаа. Таны ээлж!`);
+
+            if (botHand.length === 0) {
+                finishRound('guest');
+                return;
+            }
+            currentTurn = 'host';
+            renderGame();
+        }
+
+        // ==========================================
+        // 7. ROUND, SCORE & GAME FLOW
+        // ==========================================
+        function getSelectedTargetScore() {
+            const customVal = parseInt(document.getElementById('input-custom-score').value, 10);
+            if (!isNaN(customVal) && customVal >= 1 && customVal <= 99) return customVal;
+            return targetScore;
+        }
+
+        function startGame(resetScores = true) {
+            mode = 'bot';
+            myName = document.getElementById('input-player-name').value.trim() || 'Та';
+            opponentName = 'Компьютер';
+            gameOver = false;
+            selectedIds.clear();
+            lastPlay = null;
+
+            if (resetScores) {
+                targetScore = getSelectedTargetScore();
+                hostScore = 0;
+                guestScore = 0;
+                roundNumber = 1;
+            } else {
+                roundNumber += 1;
+            }
+
+            const dealt = dealTwoHands();
+            myHand = dealt.hand1;
+            botHand = dealt.hand2;
+            currentTurn = dealt.starter;
+
+            document.getElementById('modal-roundover').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.add('hidden');
+            showScreen('game');
+            renderGame();
+
+            if (currentTurn === 'host') {
+                setRefereeMessage(`Үе ${roundNumber} эхэллээ! Хамгийн бага хөзөр танд байгаа тул та эхэлнэ.`);
+                showToast(`Үе ${roundNumber}: Та эхэлнэ!`, '🃏');
+            } else {
+                setRefereeMessage(`Үе ${roundNumber} эхэллээ! ${opponentName} эхлэх эрхтэй.`);
+                showToast(`Үе ${roundNumber}: ${opponentName} эхэлнэ!`, '🤖');
+                setTimeout(botMove, 1000);
+            }
+        }
+
+        function handlePlay() {
+            if (currentTurn !== 'host' || gameOver) return;
+            const chosen = sortCards(myHand.filter(c => selectedIds.has(c.id)));
+            const analysis = analyzeComboWithReason(chosen);
+            if (!analysis.combo) {
+                setRefereeMessage(analysis.error, true);
+                showToast(analysis.error, '⚠️', true);
+                return;
+            }
+            const prevCombo = (lastPlay && lastPlay.by !== 'host') ? lastPlay.combo : null;
+            const beatCheck = canBeatWithReason(analysis.combo, prevCombo);
+            if (!beatCheck.ok) {
+                setRefereeMessage(beatCheck.error, true);
+                showToast(beatCheck.error, '⚠️', true);
+                return;
+            }
+
+            myHand = myHand.filter(c => !selectedIds.has(c.id));
+            selectedIds.clear();
+            lastPlay = { by: 'host', cards: chosen, combo: analysis.combo };
+            setRefereeMessage(`Зөв нүүдэл! Та «${analysis.combo.label}» гаргалаа.`);
+
+            if (myHand.length === 0) {
+                finishRound('host');
+                return;
+            }
+            currentTurn = 'guest';
+            renderGame();
+            setTimeout(botMove, 950);
+        }
+
+        function handlePass() {
+            if (currentTurn !== 'host' || gameOver || !lastPlay || lastPlay.by === 'host') return;
+            selectedIds.clear();
+            lastPlay = null;
+            currentTurn = 'guest';
+            setRefereeMessage('Та өнжлөө. Өрсөлдөгч дурын хослолоо гаргана.');
+            renderGame();
+            setTimeout(botMove, 900);
+        }
+
+        function finishRound(winnerRole) {
+            gameOver = true;
+            if (winnerRole === 'host') hostScore += 1;
+            else guestScore += 1;
+            renderGame();
+
+            if (hostScore >= targetScore || guestScore >= targetScore) {
+                const iWon = winnerRole === 'host';
+                const winnerName = iWon ? myName : opponentName;
+                document.getElementById('gameover-emoji').textContent = iWon ? '🏆' : '🥈';
+                document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${winnerName}!`;
+                document.getElementById('gameover-subtitle').textContent = iWon
+                    ? `Баяр хүргэе! Та зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`
+                    : `${opponentName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
+                document.getElementById('gameover-scoreline').textContent = `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+                document.getElementById('modal-gameover').classList.remove('hidden');
+                if (iWon) launchConfetti();
+            } else {
+                const iWon = winnerRole === 'host';
+                document.getElementById('roundover-emoji').textContent = iWon ? '✨' : '😌';
+                document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
+                document.getElementById('roundover-title').textContent = iWon ? 'Та энэ үед хожлоо!' : `${opponentName} энэ үед хожлоо!`;
+                document.getElementById('roundover-target').textContent = targetScore;
+                document.getElementById('roundover-scoreline').textContent = `${myName} ${hostScore} - ${guestScore} ${opponentName}`;
+                document.getElementById('modal-roundover').classList.remove('hidden');
+            }
+        }
+
+        function launchConfetti() {
+            const colors = ['#fbbf24', '#34d399', '#f87171', '#60a5fa', '#ffffff'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDuration = `${2 + Math.random() * 2}s`;
+                piece.style.animationDelay = `${Math.random() * 0.4}s`;
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 4500);
+            }
+        }
+
+        // ==========================================
+        // 8. ROOM INVITE & APPROVAL DEMO FLOW
+        // ==========================================
+        function openLobby() {
+            myName = document.getElementById('input-player-name').value.trim() || 'Зохион байгуулагч';
+            targetScore = getSelectedTargetScore();
+            roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', roomId);
+            document.getElementById('invite-link-input').value = url.toString();
+            document.getElementById('lobby-room-id').textContent = roomId;
+            document.getElementById('lobby-target-score').textContent = targetScore;
+            document.getElementById('incoming-request-card').classList.add('hidden');
+            showScreen('lobby');
+            showToast('Өрөө үүслээ! Линкээ найз руугаа явуулаарай.', '🔗');
+        }
+
+        // ==========================================
+        // 9. EVENT LISTENERS
+        // ==========================================
+        document.querySelectorAll('.score-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                targetScore = parseInt(btn.getAttribute('data-score'), 10);
+                document.getElementById('input-custom-score').value = '';
+                document.querySelectorAll('.score-pill').forEach(b => {
+                    b.className = 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
+                });
+                btn.className = 'score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition';
+            });
+        });
+
+        document.getElementById('btn-play-bot').addEventListener('click', () => startGame(true));
+        document.getElementById('btn-create-room').addEventListener('click', openLobby);
+        document.getElementById('btn-copy-link').addEventListener('click', () => {
+            const input = document.getElementById('invite-link-input');
+            input.select();
+            document.execCommand('copy');
+            showToast('Линк амжилттай хуулагдлаа!', '📋');
+        });
+        document.getElementById('btn-simulate-request').addEventListener('click', () => {
+            document.getElementById('request-player-name').textContent = 'Тэмүүлэн';
+            document.getElementById('incoming-request-card').classList.remove('hidden');
+            showToast('Тэмүүлэн тоглох хүсэлт илгээлээ!', '📩');
+        });
+        document.getElementById('btn-accept-request').addEventListener('click', () => {
+            opponentName = document.getElementById('request-player-name').textContent;
+            startGame(true);
+            showToast(`${opponentName}-ийг зөвшөөрлөө! Тоглоом эхэллээ.`, '✅');
+        });
+        document.getElementById('btn-decline-request').addEventListener('click', () => {
+            document.getElementById('incoming-request-card').classList.add('hidden');
+            showToast('Хүсэлтээс татгалзлаа.', '❌');
+        });
+        document.getElementById('btn-leave-lobby').addEventListener('click', () => showScreen('home'));
+        document.getElementById('btn-home').addEventListener('click', () => {
+            document.getElementById('modal-roundover').classList.add('hidden');
+            document.getElementById('modal-gameover').classList.add('hidden');
+            showScreen('home');
+        });
+
+        document.getElementById('btn-play').addEventListener('click', handlePlay);
+        document.getElementById('btn-pass').addEventListener('click', handlePass);
+        document.getElementById('btn-clear-selection').addEventListener('click', () => {
+            selectedIds.clear();
+            renderGame();
+        });
+
+        document.getElementById('btn-next-round').addEventListener('click', () => startGame(false));
+        document.getElementById('btn-play-again').addEventListener('click', () => startGame(true));
+        document.getElementById('btn-gameover-home').addEventListener('click', () => {
+            document.getElementById('modal-gameover').classList.add('hidden');
+            showScreen('home');
+        });
+
+        document.getElementById('btn-open-rules').addEventListener('click', () => {
+            document.getElementById('modal-rules').classList.remove('hidden');
+        });
+        document.getElementById('btn-close-rules').addEventListener('click', () => {
+            document.getElementById('modal-rules').classList.add('hidden');
+        });
+        document.getElementById('modal-rules').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-rules') e.target.classList.add('hidden');
+        });
+    </script>
 </body>
 </html>
