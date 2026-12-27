@@ -482,10 +482,10 @@
     </div>
 
     <script>
-        // Энд өөрийн Firebase Realtime Database URL-ийг хийнэ (төгсгөлд нь '/' тавихгүй)
-        // Жишээ: 'https://thirteen-cards-12345-default-rtdb.firebaseio.com'
-        const FIREBASE_DB_URL = 'const FIREBASE_DB_URL = 'https://tskn-c6fb7-default-rtdb.firebaseio.com';
+        // Firebase Realtime Database URL (төгсгөлд нь '/' тавихгүй)
+        const FIREBASE_DB_URL = 'https://tskn-c6fb7-default-rtdb.firebaseio.com';
 
+        // Suit order: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
         const SUITS = [
             { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 0 },
@@ -537,6 +537,12 @@
         function getFirebaseRoomUrl(code) {
             const base = FIREBASE_DB_URL.trim().replace(/\/+$/, '');
             return `${base}/rooms/${encodeURIComponent(code.toUpperCase())}.json`;
+        }
+
+        function normalizeChatArray(chatData) {
+            if (Array.isArray(chatData)) return chatData;
+            if (chatData && typeof chatData === 'object') return Object.values(chatData);
+            return [];
         }
 
         // ---------- USER PROFILE ----------
@@ -609,7 +615,12 @@
         function saveRoomState(code, roomObj) {
             if (!code) return;
             const upper = code.toUpperCase();
-            const stamped = { ...roomObj, roomId: upper, syncedAt: Date.now() };
+            const stamped = {
+                ...roomObj,
+                roomId: upper,
+                chat: normalizeChatArray(roomObj.chat),
+                syncedAt: Date.now()
+            };
             roomCache[upper] = stamped;
 
             const store = readRoomsStore();
@@ -618,11 +629,25 @@
             broadcastRoomUpdate(upper, stamped);
 
             if (hasFirebaseConfig()) {
+                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+                const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
                 fetch(getFirebaseRoomUrl(upper), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(stamped)
-                }).catch(() => {});
+                    body: JSON.stringify(stamped),
+                    signal: controller ? controller.signal : undefined
+                })
+                    .then(res => {
+                        if (!res.ok) {
+                            throw new Error(`Firebase HTTP ${res.status}`);
+                        }
+                    })
+                    .catch(() => {
+                        showToast('Сервертэй түр холбогдохгүй байна, дотоод санд хадгаллаа.', '⚠️', true);
+                    })
+                    .finally(() => {
+                        if (timeoutId) clearTimeout(timeoutId);
+                    });
             }
         }
 
@@ -643,19 +668,20 @@
                 const data = await res.json();
                 if (!data) return null;
 
-                const remoteStamp = Number(data.syncedAt || data.game?.updatedAt || data.createdAt || 0);
+                const normalized = { ...data, chat: normalizeChatArray(data.chat) };
+                const remoteStamp = Number(normalized.syncedAt || normalized.game?.updatedAt || normalized.createdAt || 0);
                 const currentLocal = getRoomState(upper);
                 const localStamp = Number(currentLocal?.syncedAt || currentLocal?.game?.updatedAt || currentLocal?.createdAt || 0);
 
                 if (!currentLocal || remoteStamp >= localStamp || remoteStamp > lastRemoteUpdatedAt) {
                     lastRemoteUpdatedAt = Math.max(lastRemoteUpdatedAt, remoteStamp);
-                    roomCache[upper] = data;
+                    roomCache[upper] = normalized;
                     const store = readRoomsStore();
-                    store[upper] = data;
+                    store[upper] = normalized;
                     writeRoomsStore(store);
-                    handleIncomingRoomUpdate(upper, data);
+                    handleIncomingRoomUpdate(upper, normalized);
                 }
-                return data;
+                return normalized;
             } catch {
                 return null;
             }
@@ -667,7 +693,7 @@
                 if (roomId && mode === 'friend') {
                     refreshRoomFromRemote(roomId);
                 }
-            }, 1200);
+            }, 1300);
         }
 
         function setUrlRoom(code, scoreVal) {
@@ -684,7 +710,7 @@
         function renderChatMessages(messages) {
             const box = document.getElementById('chat-messages');
             box.innerHTML = '';
-            const list = Array.isArray(messages) ? messages : Object.values(messages || {});
+            const list = normalizeChatArray(messages);
             if (list.length === 0) {
                 box.innerHTML = '<div class="p-2 rounded-xl bg-white/5 text-emerald-100/75 text-[11px]">Чат бэлэн байна. Сайн тоглоорой!</div>';
                 return;
@@ -728,7 +754,7 @@
 
             if (mode === 'friend' && roomId) {
                 const room = getRoomState(roomId) || { roomId, hostName: myName, guestName: opponentName, targetScore, chat: [] };
-                const currentChat = Array.isArray(room.chat) ? room.chat : Object.values(room.chat || {});
+                const currentChat = normalizeChatArray(room.chat);
                 currentChat.push(msgObj);
                 room.chat = currentChat.slice(-60);
                 saveRoomState(roomId, room);
@@ -1497,29 +1523,22 @@
             document.getElementById('home-host-actions').classList.add('hidden');
             document.getElementById('home-join-actions').classList.remove('hidden');
 
-            if (!hasFirebaseConfig()) {
-                statusText.textContent = 'Анхаар: FIREBASE_DB_URL хоосон байна. Өөр утастай холбогдохын тулд Firebase URL оруулна уу.';
-            }
-
             if (room && room.game && room.game.active) {
                 statusText.textContent = `${room.hostName || 'Өрөөний эзэн'} тоглолтыг эхлүүлсэн байна!`;
                 enterBtn.classList.remove('hidden');
             } else if (room && room.request && room.request.status === 'accepted') {
-                statusText.textContent = 'Хүсэлтийг зөвшөөрлөө! Тоглоомд ороход бэлэн.';
+                statusText.textContent = `Хүсэлтийг зөвшөөрлөө! Тоглоомд ороход бэлэн.`;
                 enterBtn.classList.remove('hidden');
             } else if (room && room.request && room.request.status === 'pending') {
                 statusText.textContent = `«${room.request.fromName}» нэрээр хүсэлт илгээсэн. Зөвшөөрөхийг хүлээж байна...`;
                 enterBtn.classList.add('hidden');
-            } else if (hasFirebaseConfig()) {
+            } else {
                 statusText.textContent = `${cleanCode} өрөө рүү хүсэлт илгээгээд зөвшөөрөхийг хүлээнэ.`;
                 enterBtn.classList.add('hidden');
             }
         }
 
         function openLobby() {
-            if (!hasFirebaseConfig()) {
-                showToast('FIREBASE_DB_URL оруулаагүй тул зөвхөн нэг төхөөрөмж дотор ажиллана.', '⚠️');
-            }
             myName = readPlayerName();
             role = 'host';
             mode = 'friend';
@@ -1556,8 +1575,8 @@
                 if (!document.getElementById('screen-lobby').classList.contains('hidden')) checkRoomRequests(false);
                 if (mode === 'friend' && room && room.game && room.game.active) applyFriendRoomGame(room);
             } else if (role === 'guest') {
-                const roomEl = document.getElementById('screen-home');
-                if (roomEl && !roomEl.classList.contains('hidden')) {
+                const homeEl = document.getElementById('screen-home');
+                if (homeEl && !homeEl.classList.contains('hidden')) {
                     syncJoinUiWithRoom(roomId);
                 }
                 if (room && room.game && room.game.active) applyFriendRoomGame(room);
