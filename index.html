@@ -427,7 +427,7 @@
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                    <h4 class="font-extrabold text-amber-200 mb-1">3. 5 хөзрийн покер хослолууд (Багаас Их рүү)</h4>
+                    <h4 class="font-extrabold text-amber-200 mb-1">3. 5 хөзрийн покер хослолууд & Оноо тоолох</h4>
                     <ol class="list-decimal list-inside space-y-1">
                         <li><strong>Straight (Дараалсан 5 тоо):</strong> A-2-3-4-5-аас 10-J-Q-K-A хүртэл.</li>
                         <li><strong>Flush (Нэг өнгийн 5 хөзөр):</strong> Бүгд ижил өнгөтэй 5 хөзөр.</li>
@@ -435,6 +435,9 @@
                         <li><strong>Four of a Kind (4 ижил + 1 хөзөр):</strong> 4 ижил тоо + 1 нэмэлт хөзөр.</li>
                         <li><strong>Straight Flush (Ижил өнгийн дараалал):</strong> Нэг өнгийн 5 дараалсан хөзөр.</li>
                     </ol>
+                    <p class="mt-2 text-emerald-300 font-semibold">
+                        Үе дуусахад хожигдсон талын гарт үлдсэн хөзрийн тоогоор ялагчид оноо нэмэгдэнэ (гарт «2» үлдвэл тус бүр +1 нэмэлт оноо).
+                    </p>
                 </div>
             </div>
         </div>
@@ -724,7 +727,6 @@
             return true;
         }
 
-        // Evaluates 5-card straight including A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < ... < 10-J-Q-K-A
         function evaluateFiveCardStraight(cards) {
             if (cards.length !== 5) return null;
             const ranksSet = new Set(cards.map(c => c.rank));
@@ -745,7 +747,6 @@
             const sorted = sortCards(cards);
             if (!sorted.some(c => c.rank === '2') && isConsecutiveRanks(sorted)) {
                 const highCard = sorted[4];
-                // 3-4-5-6-7 has highCard.rankVal === 4 (7), so straightPower starts at 300+
                 return { straightPower: 300 + highCard.power, suitVal: highCard.suitVal, labelName: `${sorted[0].rank}-${highCard.rank}` };
             }
 
@@ -1146,16 +1147,41 @@
             }
         }
 
+        // Calculates points from remaining cards held by the losing player
+        function calculateRemainingCardPoints(loserHand) {
+            if (!loserHand || loserHand.length === 0) return 1;
+            let points = loserHand.length;
+            const twosCount = loserHand.filter(c => c.rank === '2').length;
+            points += twosCount;
+            return points;
+        }
+
         function handleRoundWin(winnerSide) {
             gameOver = true;
             clearTimeout(botTimer);
 
-            if (winnerSide === 'host') hostScore += 1;
-            else guestScore += 1;
+            const loserSide = winnerSide === 'host' ? 'guest' : 'host';
+            let loserHand = [];
+            if (mode === 'friend') {
+                const room = getRoomState(roomId);
+                const latestHostHand = role === 'host' ? myHand : (room?.game?.hostHand || oppHand);
+                const latestGuestHand = role === 'guest' ? myHand : (room?.game?.guestHand || oppHand);
+                loserHand = loserSide === 'host' ? latestHostHand : latestGuestHand;
+            } else {
+                loserHand = loserSide === 'host' ? myHand : oppHand;
+            }
+
+            const earnedPoints = calculateRemainingCardPoints(loserHand);
+
+            if (winnerSide === 'host') hostScore += earnedPoints;
+            else guestScore += earnedPoints;
             updateScoreboard();
 
             const hostLabel = role === 'host' ? myName : opponentName;
             const guestLabel = role === 'guest' ? myName : opponentName;
+            const loserText = loserHand.length > 0 ? loserHand.map(c => c.id).join(', ') : 'хөзөргүй';
+            const winMsg = `${winnerSide === 'host' ? hostLabel : guestLabel} үе ${roundNumber}-д хожиж +${earnedPoints} оноо авлаа (Үлдсэн: ${loserText}).`;
+            setRefereeMessage(winMsg);
 
             if (hostScore >= targetScore || guestScore >= targetScore) {
                 const matchWinnerSide = hostScore >= targetScore ? 'host' : 'guest';
@@ -1163,10 +1189,11 @@
                 recordMatchResult(matchWinnerSide === role);
 
                 document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${matchWinnerName}!`;
-                document.getElementById('gameover-subtitle').textContent = `${matchWinnerName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
+                document.getElementById('gameover-subtitle').textContent =
+                    `${matchWinnerName} зорилтот ${targetScore} оноонд хүрлээ (Сүүлийн үед +${earnedPoints} оноо).`;
                 document.getElementById('gameover-scoreline').textContent = `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
                 document.getElementById('modal-gameover').classList.remove('hidden');
-                persistFriendGameState();
+                persistFriendGameState({ refereeMsg: winMsg });
                 spawnConfetti();
                 return;
             }
@@ -1174,11 +1201,12 @@
             const roundWinnerName = winnerSide === 'host' ? hostLabel : guestLabel;
             document.getElementById('roundover-emoji').textContent = winnerSide === role ? '🎉' : '🃏';
             document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
-            document.getElementById('roundover-title').textContent = `${roundWinnerName} энэ үед хожлоо (+1 оноо)!`;
+            document.getElementById('roundover-title').textContent =
+                `${roundWinnerName} +${earnedPoints} оноо авлаа! (Үлдсэн: ${loserText})`;
             document.getElementById('roundover-target').textContent = String(targetScore);
             document.getElementById('roundover-scoreline').textContent = `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
             document.getElementById('modal-roundover').classList.remove('hidden');
-            persistFriendGameState();
+            persistFriendGameState({ refereeMsg: winMsg });
         }
 
         function startRound(incrementRound = false) {
@@ -1648,3 +1676,4 @@
     </script>
 </body>
 </html>
+```[cite: 1]
