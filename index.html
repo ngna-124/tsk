@@ -1181,6 +1181,16 @@
         function applyFriendRoomGame(room) {
             if (!room || !room.game || !room.game.active) return false;
             const g = room.game;
+
+            const hasHostCards = Array.isArray(g.hostHand) && g.hostHand.length > 0;
+            const hasGuestCards = Array.isArray(g.guestHand) && g.guestHand.length > 0;
+            if (!hasHostCards || !hasGuestCards) {
+                if (roomId && hasFirebaseConfig()) {
+                    setTimeout(() => refreshRoomFromRemote(roomId), 350);
+                }
+                return false;
+            }
+
             mode = 'friend';
             roomId = room.roomId;
             targetScore = room.targetScore || targetScore;
@@ -1197,13 +1207,13 @@
             if (role === 'guest') {
                 myName = room.guestName || myName;
                 opponentName = room.hostName || 'Өрөөний эзэн';
-                myHand = sortCards(g.guestHand || []);
-                oppHand = sortCards(g.hostHand || []);
+                myHand = sortCards(g.guestHand);
+                oppHand = sortCards(g.hostHand);
             } else {
                 myName = room.hostName || myName;
                 opponentName = room.guestName || 'Найз';
-                myHand = sortCards(g.hostHand || []);
-                oppHand = sortCards(g.guestHand || []);
+                myHand = sortCards(g.hostHand);
+                oppHand = sortCards(g.guestHand);
             }
 
             selectedIds.clear();
