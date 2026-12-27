@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="mn">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -28,7 +27,7 @@
         .playing-card {
             background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
             box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+            transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, border-color 0.14s ease;
             user-select: none;
             cursor: pointer;
         }
@@ -57,7 +56,7 @@
             100% { transform: scale(1) translateY(0); opacity: 1; }
         }
         .animate-pop {
-            animation: popIn 0.25s ease-out forwards;
+            animation: popIn 0.22s ease-out forwards;
         }
         @keyframes confettiFall {
             0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
@@ -482,9 +481,25 @@
         </div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+        import { getDatabase, ref, set, get, onValue } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
         // Firebase Realtime Database URL (төгсгөлд нь '/' тавихгүй)
         const FIREBASE_DB_URL = 'https://tskn-c6fb7-default-rtdb.firebaseio.com';
+
+        let firebaseDb = null;
+        let activeRoomUnsubscribe = null;
+        let subscribedRoomCode = null;
+
+        try {
+            if (typeof FIREBASE_DB_URL === 'string' && FIREBASE_DB_URL.trim().startsWith('http')) {
+                const app = initializeApp({ databaseURL: FIREBASE_DB_URL.trim().replace(/\/+$/, '') });
+                firebaseDb = getDatabase(app);
+            }
+        } catch (err) {
+            console.warn('Firebase SDK init fallback:', err);
+        }
 
         // Suit order: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
@@ -528,22 +543,37 @@
         let botTimer = null;
         let localChat = [];
         let roomCache = {};
-        let pollTimer = null;
-        let lastRemoteUpdatedAt = 0;
+        let lastAppliedSignature = '';
 
         function hasFirebaseConfig() {
-            return typeof FIREBASE_DB_URL === 'string' && FIREBASE_DB_URL.trim().startsWith('http');
-        }
-
-        function getFirebaseRoomUrl(code) {
-            const base = FIREBASE_DB_URL.trim().replace(/\/+$/, '');
-            return `${base}/rooms/${encodeURIComponent(code.toUpperCase())}.json`;
+            return Boolean(firebaseDb);
         }
 
         function normalizeChatArray(chatData) {
             if (Array.isArray(chatData)) return chatData;
             if (chatData && typeof chatData === 'object') return Object.values(chatData);
             return [];
+        }
+
+        function getRoomSignature(room) {
+            if (!room) return '';
+            const g = room.game || {};
+            const chatArr = normalizeChatArray(room.chat);
+            const lastMsg = chatArr[chatArr.length - 1];
+            return JSON.stringify({
+                s: room.syncedAt || 0,
+                r: room.request?.status || '',
+                rName: room.request?.fromName || '',
+                gu: g.updatedAt || 0,
+                t: g.currentTurn || '',
+                hLen: Array.isArray(g.hostHand) ? g.hostHand.length : 0,
+                gLen: Array.isArray(g.guestHand) ? g.guestHand.length : 0,
+                hs: g.hostScore || 0,
+                gs: g.guestScore || 0,
+                rn: g.roundNumber || 1,
+                cLen: chatArr.length,
+                cLast: lastMsg?.id || ''
+            });
         }
 
         // ---------- USER PROFILE ----------
@@ -592,7 +622,7 @@
             saveProfile(p);
         }
 
-        // ---------- STORAGE / ROOM (LOCAL + FIREBASE SYNC) ----------
+        // ---------- STORAGE / ROOM (LOCAL + FIREBASE REALTIME SDK) ----------
         function readRoomsStore() {
             try {
                 return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -623,6 +653,7 @@
                 syncedAt: Date.now()
             };
             roomCache[upper] = stamped;
+            lastAppliedSignature = getRoomSignature(stamped);
 
             const store = readRoomsStore();
             store[upper] = stamped;
@@ -630,25 +661,9 @@
             broadcastRoomUpdate(upper, stamped);
 
             if (hasFirebaseConfig()) {
-                const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-                const timeoutId = controller ? setTimeout(() => controller.abort(), 5000) : null;
-                fetch(getFirebaseRoomUrl(upper), {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(stamped),
-                    signal: controller ? controller.signal : undefined
-                })
-                    .then(res => {
-                        if (!res.ok) {
-                            throw new Error(`Firebase HTTP ${res.status}`);
-                        }
-                    })
-                    .catch(() => {
-                        showToast('Сервертэй түр холбогдохгүй байна, дотоод санд хадгаллаа.', '⚠️', true);
-                    })
-                    .finally(() => {
-                        if (timeoutId) clearTimeout(timeoutId);
-                    });
+                set(ref(firebaseDb, `rooms/${upper}`), stamped).catch(() => {
+                    showToast('Сервертэй түр холбогдохгүй байна, дотоод санд хадгаллаа.', '⚠️', true);
+                });
             }
         }
 
@@ -660,41 +675,53 @@
             return store[upper] || null;
         }
 
-        async function refreshRoomFromRemote(code) {
-            if (!code || !hasFirebaseConfig()) return null;
-            const upper = code.toUpperCase();
-            try {
-                const res = await fetch(`${getFirebaseRoomUrl(upper)}?t=${Date.now()}`, { cache: 'no-store' });
-                if (!res.ok) return null;
-                const data = await res.json();
-                if (!data) return null;
+        function subscribeToRoom(code) {
+            const upper = (code || '').trim().toUpperCase();
+            if (!upper || !hasFirebaseConfig()) return;
+            if (subscribedRoomCode === upper && activeRoomUnsubscribe) return;
+
+            if (activeRoomUnsubscribe) {
+                activeRoomUnsubscribe();
+                activeRoomUnsubscribe = null;
+            }
+            subscribedRoomCode = upper;
+
+            activeRoomUnsubscribe = onValue(ref(firebaseDb, `rooms/${upper}`), (snapshot) => {
+                if (!snapshot.exists()) return;
+                const data = snapshot.val();
+                if (!data) return;
 
                 const normalized = { ...data, chat: normalizeChatArray(data.chat) };
-                const remoteStamp = Number(normalized.syncedAt || normalized.game?.updatedAt || normalized.createdAt || 0);
-                const currentLocal = getRoomState(upper);
-                const localStamp = Number(currentLocal?.syncedAt || currentLocal?.game?.updatedAt || currentLocal?.createdAt || 0);
+                const sig = getRoomSignature(normalized);
+                if (sig === lastAppliedSignature) return;
+                lastAppliedSignature = sig;
 
-                if (!currentLocal || remoteStamp >= localStamp || remoteStamp > lastRemoteUpdatedAt) {
-                    lastRemoteUpdatedAt = Math.max(lastRemoteUpdatedAt, remoteStamp);
-                    roomCache[upper] = normalized;
-                    const store = readRoomsStore();
-                    store[upper] = normalized;
-                    writeRoomsStore(store);
-                    handleIncomingRoomUpdate(upper, normalized);
-                }
+                roomCache[upper] = normalized;
+                const store = readRoomsStore();
+                store[upper] = normalized;
+                writeRoomsStore(store);
+                handleIncomingRoomUpdate(upper, normalized);
+            });
+        }
+
+        async function refreshRoomFromRemote(code) {
+            const upper = (code || '').trim().toUpperCase();
+            if (!upper) return null;
+            subscribeToRoom(upper);
+            if (!hasFirebaseConfig()) return getRoomState(upper);
+
+            try {
+                const snap = await get(ref(firebaseDb, `rooms/${upper}`));
+                if (!snap.exists()) return null;
+                const normalized = { ...snap.val(), chat: normalizeChatArray(snap.val().chat) };
+                roomCache[upper] = normalized;
+                const store = readRoomsStore();
+                store[upper] = normalized;
+                writeRoomsStore(store);
                 return normalized;
             } catch {
                 return null;
             }
-        }
-
-        function startRoomSyncPolling() {
-            if (pollTimer) clearInterval(pollTimer);
-            pollTimer = setInterval(() => {
-                if (roomId && mode === 'friend') {
-                    refreshRoomFromRemote(roomId);
-                }
-            }, 1300);
         }
 
         function setUrlRoom(code, scoreVal) {
@@ -1054,7 +1081,7 @@
             }`;
             toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 2600);
+            setTimeout(() => toast.remove(), 2200);
         }
 
         function createCardElement(card, { selectable = false, selected = false, onClick = null, compact = false } = {}) {
@@ -1186,14 +1213,12 @@
             const hasHostCards = Array.isArray(g.hostHand) && g.hostHand.length > 0;
             const hasGuestCards = Array.isArray(g.guestHand) && g.guestHand.length > 0;
             if (!hasHostCards || !hasGuestCards) {
-                if (roomId && hasFirebaseConfig()) {
-                    setTimeout(() => refreshRoomFromRemote(roomId), 350);
-                }
                 return false;
             }
 
             mode = 'friend';
             roomId = room.roomId;
+            subscribeToRoom(roomId);
             targetScore = room.targetScore || targetScore;
             if (typeof g.eatBySuit === 'boolean') eatBySuit = g.eatBySuit;
             else if (typeof room.eatBySuit === 'boolean') eatBySuit = room.eatBySuit;
@@ -1230,7 +1255,18 @@
         function toggleSelectCard(id) {
             if (selectedIds.has(id)) selectedIds.delete(id);
             else selectedIds.add(id);
-            renderGame();
+
+            const handContainer = document.getElementById('player-hand');
+            const cardEls = handContainer.children;
+            myHand.forEach((card, idx) => {
+                const el = cardEls[idx];
+                if (el) {
+                    el.classList.toggle('selected', selectedIds.has(card.id));
+                }
+            });
+
+            const isMyTurn = currentTurn === role && !gameOver;
+            document.getElementById('btn-play').disabled = !isMyTurn || selectedIds.size === 0;
         }
 
         function spawnConfetti() {
@@ -1247,7 +1283,6 @@
             }
         }
 
-        // 10 ба түүнээс дээш хөзөр үлдвэл тоог 2-оор үржиж оноо нэмнэ
         function calculateRemainingCardPoints(loserHand) {
             if (!loserHand || loserHand.length === 0) return 1;
             let points = loserHand.length >= 10 ? loserHand.length * 2 : loserHand.length;
@@ -1360,7 +1395,7 @@
             } else {
                 renderChatMessages(localChat);
                 if (currentTurn === 'guest' && mode === 'bot') {
-                    botTimer = setTimeout(botTakeTurn, 900);
+                    botTimer = setTimeout(botTakeTurn, 750);
                 }
             }
         }
@@ -1410,7 +1445,7 @@
             persistFriendGameState({ refereeMsg: msg });
 
             if (mode === 'bot' && currentTurn === 'guest') {
-                botTimer = setTimeout(botTakeTurn, 850);
+                botTimer = setTimeout(botTakeTurn, 750);
             }
         }
 
@@ -1425,7 +1460,7 @@
             persistFriendGameState({ refereeMsg: msg });
 
             if (mode === 'bot' && currentTurn === 'guest') {
-                botTimer = setTimeout(botTakeTurn, 800);
+                botTimer = setTimeout(botTakeTurn, 700);
             }
         }
 
@@ -1524,6 +1559,7 @@
             mode = 'friend';
             role = 'guest';
             setUrlRoom(cleanCode, targetScore);
+            subscribeToRoom(cleanCode);
             refreshRoomFromRemote(cleanCode);
 
             const room = getRoomState(cleanCode);
@@ -1555,6 +1591,7 @@
             mode = 'friend';
             roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
             setUrlRoom(roomId, targetScore);
+            subscribeToRoom(roomId);
 
             saveRoomState(roomId, {
                 roomId,
@@ -1597,7 +1634,6 @@
         function bindEvents() {
             updateProfileUI();
             syncSuitRuleBadges();
-            startRoomSyncPolling();
 
             document.getElementById('btn-save-profile').addEventListener('click', () => {
                 const name = document.getElementById('input-player-name').value.trim();
@@ -1720,6 +1756,7 @@
                 role = 'guest';
                 mode = 'friend';
                 const code = roomId.toUpperCase();
+                subscribeToRoom(code);
                 const room = getRoomState(code) || { roomId: code, hostName: 'Өрөөний эзэн', guestName: myName, targetScore, eatBySuit, chat: [] };
                 room.guestName = myName;
                 room.request = { fromName: myName, status: 'pending', sentAt: Date.now() };
