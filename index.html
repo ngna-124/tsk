@@ -87,10 +87,13 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button id="btn-open-rules" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-bold transition shadow-md">
-                📖 Дүрэм & Тактик
+            <button id="btn-open-profile" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-300/40 text-emerald-100 text-xs sm:text-sm font-bold transition shadow-md">
+                👤 <span id="header-user-name">Профайл</span>
             </button>
-            <button id="btn-home" type="button" class="hidden px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition">
+            <button id="btn-open-rules" type="button" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/40 text-amber-200 text-xs sm:text-sm font-bold transition shadow-md">
+                📖 Дүрэм
+            </button>
+            <button id="btn-home" type="button" class="hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold transition">
                 Нүүр
             </button>
         </div>
@@ -106,18 +109,27 @@
         <section id="screen-home" class="w-full max-w-md felt-table rounded-3xl p-6 sm:p-8 text-center animate-pop">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-200 text-xs font-bold mb-4">
                 <span>♦</span><span>♣</span><span>♥</span><span>♠</span>
-                <span>Fisher-Yates холигч</span>
+                <span>A-2-3-4-5 тавт дэмжинэ</span>
             </div>
             <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Тавтай морил!</h2>
             <p class="text-xs sm:text-sm text-emerald-100/80 mb-5">
-                Өрөө үүсгээд код явуулах, хүсэлт илгээж зөвшөөрүүлэн хамт тоглох, эсвэл компьютерийн эсрэг тоглоорой.
+                Бүртгэлээрээ нэвтэрч статистик хадгалаад, найзтайгаа чатаар ярилцан тоглоорой.
             </p>
 
-            <!-- Player Name Input -->
-            <div class="mb-4 text-left">
-                <label for="input-player-name" class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Таны нэр</label>
-                <input id="input-player-name" type="text" maxlength="16" placeholder="Жишээ нь: Бат-Эрдэнэ"
-                    class="w-full px-4 py-3 rounded-2xl bg-black/25 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-amber-400 font-medium transition">
+            <!-- User Profile / Login Box -->
+            <div class="mb-4 p-3.5 rounded-2xl bg-black/30 border border-emerald-400/30 text-left">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="input-player-name" class="text-xs font-bold text-emerald-200">Хэрэглэгчийн нэр (бүртгэл)</label>
+                    <span id="profile-stats-mini" class="text-[11px] font-bold text-amber-300">0 хожил • 0 хожигдол</span>
+                </div>
+                <div class="flex gap-2">
+                    <input id="input-player-name" type="text" maxlength="16" placeholder="Жишээ нь: Бат-Эрдэнэ"
+                        class="flex-1 px-3.5 py-2.5 rounded-xl bg-black/35 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-emerald-400 font-medium text-sm transition">
+                    <button id="btn-save-profile" type="button"
+                        class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-xs shadow transition shrink-0">
+                        Хадгалах
+                    </button>
+                </div>
             </div>
 
             <!-- Target Score Selector -->
@@ -249,11 +261,11 @@
             </div>
         </section>
 
-        <!-- 3. ACTIVE GAME TABLE -->
-        <section id="screen-game" class="hidden w-full flex-1 flex flex-col justify-between gap-3">
+        <!-- 3. ACTIVE GAME TABLE + CHAT -->
+        <section id="screen-game" class="hidden w-full flex-1 flex flex-col gap-3">
 
             <!-- Top Bar: Scoreboard + Eat-By-Suit Quick Toggle -->
-            <div class="w-full max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/45 border border-amber-400/35 backdrop-blur-md shadow-xl">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-black/45 border border-amber-400/35 backdrop-blur-md shadow-xl">
                 <div id="score-pill-me" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 transition-all">
                     <span id="sb-my-name" class="text-xs font-bold text-emerald-100 max-w-[90px] sm:max-w-[130px] truncate">Та</span>
                     <span id="sb-my-score" class="text-xs sm:text-sm font-black text-amber-300">0 / 5</span>
@@ -275,61 +287,119 @@
                 </div>
             </div>
 
-            <!-- Main Felt Table -->
-            <div class="w-full flex-1 felt-table rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 relative min-h-[540px]">
+            <!-- Grid Layout: Felt Table + Live Chat Sidebar -->
+            <div class="w-full flex-1 grid grid-cols-1 lg:grid-cols-4 gap-3">
+                <!-- Main Felt Table -->
+                <div class="lg:col-span-3 felt-table rounded-3xl p-4 sm:p-6 flex flex-col justify-between gap-4 relative min-h-[540px]">
 
-                <!-- Opponent Area (Top) -->
-                <div class="flex flex-col items-center gap-2">
-                    <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
-                        <span id="opponent-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                        <span id="opponent-name" class="text-xs font-bold text-white">Өрсөлдөгч</span>
-                        <span class="text-xs font-extrabold text-amber-300">(<span id="opponent-card-count">13</span> хөзөр)</span>
+                    <!-- Opponent Area (Top) -->
+                    <div class="flex flex-col items-center gap-2">
+                        <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
+                            <span id="opponent-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                            <span id="opponent-name" class="text-xs font-bold text-white">Өрсөлдөгч</span>
+                            <span class="text-xs font-extrabold text-amber-300">(<span id="opponent-card-count">13</span> хөзөр)</span>
+                        </div>
+                        <div id="opponent-cards" class="flex items-center justify-center flex-wrap max-w-full min-h-[54px] -space-x-5 sm:-space-x-6 px-4"></div>
                     </div>
-                    <div id="opponent-cards" class="flex items-center justify-center flex-wrap max-w-full min-h-[54px] -space-x-5 sm:-space-x-6 px-4"></div>
+
+                    <!-- Center Table & Auto-Referee Panel -->
+                    <div class="flex-1 flex flex-col items-center justify-center gap-3 my-1">
+                        <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-xl shadow-lg">
+                            <p id="referee-text" class="text-xs sm:text-sm font-bold text-amber-200">
+                                ⚖️ Шүүгч: Тоглоом эхлэхэд бэлэн байна.
+                            </p>
+                        </div>
+
+                        <div id="table-cards-area" class="min-h-[115px] w-full max-w-xl rounded-2xl border-2 border-dashed border-amber-300/25 bg-black/20 flex flex-col items-center justify-center p-3 gap-1.5">
+                            <div id="table-cards" class="flex items-center justify-center flex-wrap gap-2"></div>
+                            <p id="table-combo-label" class="text-[11px] font-bold text-emerald-200/80">Ширээ хоосон байна</p>
+                        </div>
+                    </div>
+
+                    <!-- Player Controls & Hand Area (Bottom) -->
+                    <div class="flex flex-col items-center gap-3">
+                        <div class="flex flex-wrap items-center justify-center gap-2.5">
+                            <button id="btn-play" type="button"
+                                class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-950 font-black text-sm shadow-lg border border-amber-200 transition transform active:scale-95">
+                                🃏 Гаргах
+                            </button>
+                            <button id="btn-pass" type="button"
+                                class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm border border-white/25 shadow transition transform active:scale-95">
+                                ⏭ Өнжих
+                            </button>
+                            <button id="btn-clear-selection" type="button"
+                                class="px-4 py-2.5 rounded-2xl bg-black/30 hover:bg-black/45 text-emerald-100 font-semibold text-xs border border-white/15 transition">
+                                Цэвэрлэх
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
+                            <span id="player-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                            <span id="player-name-display" class="text-xs font-bold text-white">Та</span>
+                            <span class="text-xs font-extrabold text-amber-300">(<span id="player-card-count">13</span> хөзөр)</span>
+                        </div>
+
+                        <div id="player-hand" class="w-full flex items-end justify-center flex-wrap gap-1.5 sm:gap-2 pb-1 min-h-[118px] pt-5"></div>
+                    </div>
                 </div>
 
-                <!-- Center Table & Auto-Referee Panel -->
-                <div class="flex-1 flex flex-col items-center justify-center gap-3 my-1">
-                    <div id="referee-panel" class="px-4 py-2 rounded-2xl bg-black/45 border border-amber-300/40 text-center max-w-xl shadow-lg">
-                        <p id="referee-text" class="text-xs sm:text-sm font-bold text-amber-200">
-                            ⚖️ Шүүгч: Тоглоом эхлэхэд бэлэн байна.
-                        </p>
+                <!-- Live Chat Panel -->
+                <aside class="lg:col-span-1 bg-black/45 border border-amber-400/35 rounded-3xl p-3.5 flex flex-col max-h-[540px] lg:max-h-full shadow-xl backdrop-blur-md">
+                    <div class="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                        <h3 class="text-xs sm:text-sm font-black text-amber-200">💬 Тоглолтын чат</h3>
+                        <span id="chat-room-badge" class="text-[10px] font-bold text-emerald-300">Шууд</span>
                     </div>
-
-                    <div id="table-cards-area" class="min-h-[115px] w-full max-w-xl rounded-2xl border-2 border-dashed border-amber-300/25 bg-black/20 flex flex-col items-center justify-center p-3 gap-1.5">
-                        <div id="table-cards" class="flex items-center justify-center flex-wrap gap-2"></div>
-                        <p id="table-combo-label" class="text-[11px] font-bold text-emerald-200/80">Ширээ хоосон байна</p>
+                    <div id="chat-messages" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[180px] text-xs">
+                        <div class="p-2 rounded-xl bg-white/5 text-emerald-100/75 text-[11px]">
+                            Чат бэлэн байна. Сайн тоглоорой!
+                        </div>
                     </div>
-                </div>
-
-                <!-- Player Controls & Hand Area (Bottom) -->
-                <div class="flex flex-col items-center gap-3">
-                    <div class="flex flex-wrap items-center justify-center gap-2.5">
-                        <button id="btn-play" type="button"
-                            class="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-950 font-black text-sm shadow-lg border border-amber-200 transition transform active:scale-95">
-                            🃏 Гаргах
+                    <form id="chat-form" class="mt-2.5 flex gap-1.5">
+                        <input id="chat-input" type="text" maxlength="120" placeholder="Мессеж бичих..."
+                            class="flex-1 px-3 py-2 rounded-xl bg-black/40 border border-white/20 text-white placeholder-white/40 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <button type="submit"
+                            class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-xs transition shrink-0">
+                            Илгээх
                         </button>
-                        <button id="btn-pass" type="button"
-                            class="px-5 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm border border-white/25 shadow transition transform active:scale-95">
-                            ⏭ Өнжих
-                        </button>
-                        <button id="btn-clear-selection" type="button"
-                            class="px-4 py-2.5 rounded-2xl bg-black/30 hover:bg-black/45 text-emerald-100 font-semibold text-xs border border-white/15 transition">
-                            Цэвэрлэх
-                        </button>
-                    </div>
-
-                    <div class="flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/35 border border-white/15">
-                        <span id="player-turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                        <span id="player-name-display" class="text-xs font-bold text-white">Та</span>
-                        <span class="text-xs font-extrabold text-amber-300">(<span id="player-card-count">13</span> хөзөр)</span>
-                    </div>
-
-                    <div id="player-hand" class="w-full flex items-end justify-center flex-wrap gap-1.5 sm:gap-2 pb-1 min-h-[118px] pt-5"></div>
-                </div>
+                    </form>
+                </aside>
             </div>
         </section>
     </main>
+
+    <!-- User Profile Modal -->
+    <div id="modal-profile" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-emerald-400/60 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl animate-pop">
+            <div class="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+                <h3 class="text-lg font-black text-emerald-300">👤 Хэрэглэгчийн бүртгэл</h3>
+                <button id="btn-close-profile" type="button" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-left">
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <p class="text-[11px] text-emerald-200/80">Одоогийн нэр</p>
+                    <p id="modal-profile-name" class="text-lg font-black text-white">Тоглогч</p>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="p-3 rounded-2xl bg-white/5 border border-white/10">
+                        <p class="text-[10px] text-slate-300">Тоглолт</p>
+                        <p id="stat-games" class="text-lg font-black text-amber-300">0</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-400/30">
+                        <p class="text-[10px] text-emerald-200">Хожил</p>
+                        <p id="stat-wins" class="text-lg font-black text-emerald-300">0</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-rose-500/15 border border-rose-400/30">
+                        <p class="text-[10px] text-rose-200">Хожигдол</p>
+                        <p id="stat-losses" class="text-lg font-black text-rose-300">0</p>
+                    </div>
+                </div>
+                <button id="btn-reset-stats" type="button"
+                    class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition">
+                    Статистик тэглэх
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Rules & Tactics Modal -->
     <div id="modal-rules" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -343,28 +413,28 @@
                     <h4 class="font-extrabold text-amber-200 mb-1">1. Хөзөр ба өнгөний эрэмбэ</h4>
                     <p><strong>Тооны эрэмбэ:</strong> <span class="text-amber-300 font-bold">3 &lt; 4 &lt; 5 &lt; 6 &lt; 7 &lt; 8 &lt; 9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A &lt; 2</span></p>
                     <p class="mt-1"><strong>Өнгөний эрэмбэ:</strong> <span class="text-amber-300 font-bold">♦ (Дөрвөлжин) &lt; ♣ (Цэцэг) &lt; ♥ (Бунд) &lt; ♠ (Гир)</span></p>
-                    <p class="mt-1 text-emerald-300">Хамгийн бага ганц хөзөр <strong>3♦</strong>, хамгийн том ганц хөзөр <strong>2♠</strong>.</p>
-                    <p class="mt-1 text-amber-200"><strong>Өнгөөр идэх тохиргоо:</strong> Идэвхтэй үед ганц хөзөр эсвэл ижил тоотой хос/гурвал гаргахдаа өнгийн эрэмбээр (♦ &lt; ♣ &lt; ♥ &lt; ♠) идэж болно.</p>
+                    <p class="mt-1 text-amber-200"><strong>Өнгөөр идэх тохиргоо:</strong> Идэвхтэй үед ганц хөзөр эсвэл хос/гурвал гаргахдаа ижил тоонд ♦ &lt; ♣ &lt; ♥ &lt; ♠ өнгөөр идэж болно.</p>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
-                    <h4 class="font-extrabold text-amber-200 mb-1">2. 5 хөзрийн покер хослолууд (Багаас Их рүү)</h4>
-                    <ol class="list-decimal list-inside space-y-1">
-                        <li><strong>Straight (Дараалсан 5 тоо):</strong> Дараалсан тоотой 5 хөзөр (жишээ нь <code>3-4-5-6-7</code>, <code>10-J-Q-K-A</code>). <em>«2» тоо дараалалд орохгүй.</em></li>
-                        <li><strong>Flush (Нэг өнгийн 5 хөзөр):</strong> Бүгд ижил өнгөтэй 5 хөзөр (жишээ нь бүгд ♠ эсвэл бүгд ♥).</li>
-                        <li><strong>Full House (3 ижил + 2 ижил):</strong> 3 ижил тоо + 1 хос (жишээ нь <code>8♠ 8♥ 8♣ K♦ K♣</code>).</li>
-                        <li><strong>Four of a Kind (4 ижил + 1 хөзөр):</strong> Ижил тоотой 4 хөзөр + 1 нэмэлт хөзөр (5 хөзрөөр).</li>
-                        <li><strong>Straight Flush (Ижил өнгийн дараалал):</strong> Бүгд нэг өнгөтэй 5 дараалсан хөзөр (хамгийн хүчтэй 5 хослол).</li>
-                    </ol>
+                    <h4 class="font-extrabold text-amber-200 mb-1">2. Тавт (Straight) дарааллын эрэмбэ</h4>
+                    <p class="text-emerald-300 font-bold">
+                        (A-2-3-4-5) &lt; (2-3-4-5-6) &lt; (3-4-5-6-7) &lt; ... &lt; (10-J-Q-K-A)
+                    </p>
+                    <p class="mt-1 text-xs text-slate-300">
+                        Жишээ нь: <strong>2-3-4-5-6</strong> нь <strong>A-2-3-4-5</strong>-ыг дарна, <strong>3-4-5-6-7</strong> нь <strong>2-3-4-5-6</strong>-ыг дарна.
+                    </p>
                 </div>
 
-                <div class="p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-400/30">
-                    <h4 class="font-extrabold text-emerald-300 mb-1">3. Энгийн хослол ба тактик</h4>
-                    <ul class="list-disc list-inside space-y-1 text-emerald-100/90">
-                        <li><strong>Ганц (1), Хос (2), Гурвал (3):</strong> Ижил төрөл, тоогоор дарна.</li>
-                        <li><strong>5 хөзрийн хослол:</strong> Ширээн дээр 5 хөзрийн хослол байвал өөр 5 хөзрийн хослолоор (покер эрэмбээр дээгүүр эсвэл ижил төрөлд өндөр карттайгаар) дарна.</li>
-                        <li><strong>2♠</strong> болон <strong>Full House / Straight Flush</strong>-ийг эргэлтийн үед хадгал.</li>
-                    </ul>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+                    <h4 class="font-extrabold text-amber-200 mb-1">3. 5 хөзрийн покер хослолууд (Багаас Их рүү)</h4>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li><strong>Straight (Дараалсан 5 тоо):</strong> A-2-3-4-5-аас 10-J-Q-K-A хүртэл.</li>
+                        <li><strong>Flush (Нэг өнгийн 5 хөзөр):</strong> Бүгд ижил өнгөтэй 5 хөзөр.</li>
+                        <li><strong>Full House (3 ижил + Хос):</strong> 3 ижил тоо + 2 ижил тоо.</li>
+                        <li><strong>Four of a Kind (4 ижил + 1 хөзөр):</strong> 4 ижил тоо + 1 нэмэлт хөзөр.</li>
+                        <li><strong>Straight Flush (Ижил өнгийн дараалал):</strong> Нэг өнгийн 5 дараалсан хөзөр.</li>
+                    </ol>
                 </div>
             </div>
         </div>
@@ -409,7 +479,7 @@
     </div>
 
     <script>
-        // Suit order requested by user: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
+        // Suit order: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
         const SUITS = [
             { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 0 },
@@ -426,12 +496,13 @@
             straight_flush: 5
         };
 
-        const STORAGE_KEY = 'thirteen_rooms_v3';
-        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v3') : null;
+        const STORAGE_KEY = 'thirteen_rooms_v4';
+        const PROFILE_KEY = 'thirteen_profile_v1';
+        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v4') : null;
 
         let mode = 'bot';
         let role = 'host';
-        let myName = 'Та';
+        let myName = 'Тоглогч';
         let opponentName = 'Компьютер';
         let myHand = [];
         let oppHand = [];
@@ -448,7 +519,55 @@
         let roomId = null;
         let pendingRequest = null;
         let botTimer = null;
+        let localChat = [];
 
+        // ---------- USER PROFILE ----------
+        function loadProfile() {
+            try {
+                const raw = localStorage.getItem(PROFILE_KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    return {
+                        name: (p.name || '').trim() || 'Тоглогч',
+                        games: Number(p.games) || 0,
+                        wins: Number(p.wins) || 0,
+                        losses: Number(p.losses) || 0
+                    };
+                }
+            } catch {}
+            return { name: 'Тоглогч', games: 0, wins: 0, losses: 0 };
+        }
+
+        function saveProfile(p) {
+            try {
+                localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+            } catch {}
+            updateProfileUI(p);
+        }
+
+        function updateProfileUI(p = loadProfile()) {
+            myName = p.name || 'Тоглогч';
+            const input = document.getElementById('input-player-name');
+            if (input && document.activeElement !== input) {
+                input.value = p.name === 'Тоглогч' ? '' : p.name;
+            }
+            document.getElementById('header-user-name').textContent = p.name;
+            document.getElementById('profile-stats-mini').textContent = `${p.wins} хожил • ${p.losses} хожигдол`;
+            document.getElementById('modal-profile-name').textContent = p.name;
+            document.getElementById('stat-games').textContent = String(p.games);
+            document.getElementById('stat-wins').textContent = String(p.wins);
+            document.getElementById('stat-losses').textContent = String(p.losses);
+        }
+
+        function recordMatchResult(didWin) {
+            const p = loadProfile();
+            p.games += 1;
+            if (didWin) p.wins += 1;
+            else p.losses += 1;
+            saveProfile(p);
+        }
+
+        // ---------- STORAGE / ROOM ----------
         function readRoomsStore() {
             try {
                 return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -489,18 +608,73 @@
         function setUrlRoom(code, scoreVal) {
             try {
                 const url = new URL(window.location.href);
-                if (code) {
-                    url.searchParams.set('room', code.toUpperCase());
-                } else {
-                    url.searchParams.delete('room');
-                }
-                if (scoreVal) {
-                    url.searchParams.set('score', String(scoreVal));
-                }
+                if (code) url.searchParams.set('room', code.toUpperCase());
+                else url.searchParams.delete('room');
+                if (scoreVal) url.searchParams.set('score', String(scoreVal));
                 window.history.replaceState({}, '', url.toString());
             } catch {}
         }
 
+        // ---------- LIVE CHAT ----------
+        function renderChatMessages(messages) {
+            const box = document.getElementById('chat-messages');
+            box.innerHTML = '';
+            if (!messages || messages.length === 0) {
+                box.innerHTML = '<div class="p-2 rounded-xl bg-white/5 text-emerald-100/75 text-[11px]">Чат бэлэн байна. Сайн тоглоорой!</div>';
+                return;
+            }
+            messages.slice(-50).forEach(msg => {
+                const isMine = msg.sender === myName;
+                const item = document.createElement('div');
+                item.className = `p-2 rounded-2xl border ${
+                    isMine
+                        ? 'bg-amber-400/20 border-amber-300/40 ml-4 text-amber-50'
+                        : 'bg-white/10 border-white/15 mr-4 text-white'
+                }`;
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between gap-2 mb-0.5 text-[10px] opacity-80 font-bold';
+                header.innerHTML = `<span></span><span>${msg.time || ''}</span>`;
+                header.firstChild.textContent = msg.sender || 'Тоглогч';
+
+                const body = document.createElement('p');
+                body.className = 'text-xs break-words';
+                body.textContent = msg.text;
+
+                item.appendChild(header);
+                item.appendChild(body);
+                box.appendChild(item);
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendChatMessage(text) {
+            const clean = (text || '').trim();
+            if (!clean) return;
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const msgObj = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                sender: myName,
+                text: clean,
+                time: `${hh}:${mm}`
+            };
+
+            if (mode === 'friend' && roomId) {
+                const room = getRoomState(roomId) || { roomId, hostName: myName, guestName: opponentName, targetScore, chat: [] };
+                room.chat = Array.isArray(room.chat) ? room.chat : [];
+                room.chat.push(msgObj);
+                if (room.chat.length > 60) room.chat = room.chat.slice(-60);
+                saveRoomState(roomId, room);
+                renderChatMessages(room.chat);
+            } else {
+                localChat.push(msgObj);
+                if (localChat.length > 60) localChat = localChat.slice(-60);
+                renderChatMessages(localChat);
+            }
+        }
+
+        // ---------- DECK & STRAIGHTS (WITH A-2-3-4-5 AND 2-3-4-5-6) ----------
         function createDeck() {
             const deck = [];
             for (let r = 0; r < RANKS.length; r++) {
@@ -532,22 +706,10 @@
             return [...cards].sort((a, b) => a.power - b.power);
         }
 
-        function verifyUniqueHands(hand1, hand2) {
-            const seen = new Set();
-            for (const c of [...hand1, ...hand2]) {
-                if (seen.has(c.id)) {
-                    throw new Error(`Давхцсан хөзөр илэрлээ: ${c.id}`);
-                }
-                seen.add(c.id);
-            }
-            return true;
-        }
-
         function dealTwoHands() {
             const deck = fisherYatesShuffle(createDeck());
             const hand1 = sortCards(deck.slice(0, 13));
             const hand2 = sortCards(deck.slice(13, 26));
-            verifyUniqueHands(hand1, hand2);
             const starter = hand1[0].power < hand2[0].power ? 'host' : 'guest';
             return { hand1, hand2, starter };
         }
@@ -560,6 +722,34 @@
                 }
             }
             return true;
+        }
+
+        // Evaluates 5-card straight including A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < ... < 10-J-Q-K-A
+        function evaluateFiveCardStraight(cards) {
+            if (cards.length !== 5) return null;
+            const ranksSet = new Set(cards.map(c => c.rank));
+            if (ranksSet.size !== 5) return null;
+
+            const isA2345 = ['A', '2', '3', '4', '5'].every(r => ranksSet.has(r));
+            if (isA2345) {
+                const fiveCard = cards.find(c => c.rank === '5');
+                return { straightPower: 100 + fiveCard.suitVal, suitVal: fiveCard.suitVal, labelName: 'A-2-3-4-5' };
+            }
+
+            const is23456 = ['2', '3', '4', '5', '6'].every(r => ranksSet.has(r));
+            if (is23456) {
+                const sixCard = cards.find(c => c.rank === '6');
+                return { straightPower: 200 + sixCard.suitVal, suitVal: sixCard.suitVal, labelName: '2-3-4-5-6' };
+            }
+
+            const sorted = sortCards(cards);
+            if (!sorted.some(c => c.rank === '2') && isConsecutiveRanks(sorted)) {
+                const highCard = sorted[4];
+                // 3-4-5-6-7 has highCard.rankVal === 4 (7), so straightPower starts at 300+
+                return { straightPower: 300 + highCard.power, suitVal: highCard.suitVal, labelName: `${sorted[0].rank}-${highCard.rank}` };
+            }
+
+            return null;
         }
 
         function isSameSuit(cards) {
@@ -583,114 +773,50 @@
             const highCard = sorted[len - 1];
 
             if (len === 1) {
-                return {
-                    combo: {
-                        category: 'single',
-                        type: 'single',
-                        label: 'Ганц хөзөр',
-                        length: 1,
-                        suitVal: highCard.suitVal,
-                        highPower: highCard.power
-                    }
-                };
+                return { combo: { category: 'single', type: 'single', label: 'Ганц хөзөр', length: 1, suitVal: highCard.suitVal, highPower: highCard.power } };
             }
 
             if (len === 2) {
                 if (sorted[0].rankVal === sorted[1].rankVal) {
-                    return {
-                        combo: {
-                            category: 'pair',
-                            type: 'pair',
-                            label: 'Хос',
-                            length: 2,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
+                    return { combo: { category: 'pair', type: 'pair', label: 'Хос', length: 2, suitVal: highCard.suitVal, highPower: highCard.power } };
                 }
                 return { combo: null, error: '2 хөзөр гаргахдаа ижил тоотой ХОС сонгоно уу.' };
             }
 
             if (len === 3) {
                 if (sorted[0].rankVal === sorted[1].rankVal && sorted[1].rankVal === sorted[2].rankVal) {
-                    return {
-                        combo: {
-                            category: 'triple',
-                            type: 'triple',
-                            label: 'Гурвал',
-                            length: 3,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
-                }
-                if (sorted.some(c => c.rank === '2')) {
-                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
+                    return { combo: { category: 'triple', type: 'triple', label: 'Гурвал', length: 3, suitVal: highCard.suitVal, highPower: highCard.power } };
                 }
                 if (isConsecutiveRanks(sorted)) {
-                    return {
-                        combo: {
-                            category: 'run3',
-                            type: 'run3',
-                            label: '3-тай дараалал',
-                            length: 3,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
+                    return { combo: { category: 'run3', type: 'run3', label: '3-тай дараалал', length: 3, suitVal: highCard.suitVal, highPower: highCard.power } };
                 }
                 return { combo: null, error: '3 хөзөр нь ижил тоотой Гурвал эсвэл дараалсан 3 хөзөр байна.' };
             }
 
             if (len === 4) {
                 if (sorted.every(c => c.rankVal === sorted[0].rankVal)) {
-                    return {
-                        combo: {
-                            category: 'quad4',
-                            type: 'quad4',
-                            label: '4 ижил хөзөр',
-                            length: 4,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
-                }
-                if (sorted.some(c => c.rank === '2')) {
-                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
+                    return { combo: { category: 'quad4', type: 'quad4', label: '4 ижил хөзөр', length: 4, suitVal: highCard.suitVal, highPower: highCard.power } };
                 }
                 if (isConsecutiveRanks(sorted)) {
-                    return {
-                        combo: {
-                            category: 'run4',
-                            type: 'run4',
-                            label: '4-тай дараалал',
-                            length: 4,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
+                    return { combo: { category: 'run4', type: 'run4', label: '4-тай дараалал', length: 4, suitVal: highCard.suitVal, highPower: highCard.power } };
                 }
                 return { combo: null, error: '4 хөзөр нь ижил тоотой 4 хөзөр эсвэл дараалсан 4 хөзөр байна.' };
             }
 
             if (len === 5) {
                 const sameSuit = isSameSuit(sorted);
-                const consecutive = isConsecutiveRanks(sorted);
+                const straightInfo = evaluateFiveCardStraight(sorted);
 
-                if (sorted.some(c => c.rank === '2') && consecutive) {
-                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
-                }
-
-                if (sameSuit && consecutive) {
+                if (sameSuit && straightInfo) {
                     return {
                         combo: {
                             category: 'poker5',
                             type: 'straight_flush',
                             pokerRank: POKER_5_RANK.straight_flush,
-                            label: 'Straight Flush (Нэг өнгийн дараалал)',
+                            label: `Straight Flush (${straightInfo.labelName})`,
                             length: 5,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
+                            suitVal: straightInfo.suitVal,
+                            highPower: straightInfo.straightPower
                         }
                     };
                 }
@@ -750,113 +876,68 @@
                     };
                 }
 
-                if (consecutive) {
+                if (straightInfo) {
                     return {
                         combo: {
                             category: 'poker5',
                             type: 'straight',
                             pokerRank: POKER_5_RANK.straight,
-                            label: 'Straight (Дараалсан 5 тоо)',
+                            label: `Straight (${straightInfo.labelName})`,
                             length: 5,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
+                            suitVal: straightInfo.suitVal,
+                            highPower: straightInfo.straightPower
                         }
                     };
                 }
 
                 return {
                     combo: null,
-                    error: '5 хөзрийн хослол буруу байна! Straight, Flush, Full House, Four of a Kind эсвэл Straight Flush гаргана уу.'
+                    error: '5 хөзрийн хослол буруу! A-2-3-4-5, 2-3-4-5-6, 3-4-5-6-7+, Flush, Full House, 4+1 эсвэл Straight Flush гаргана уу.'
                 };
             }
 
-            if (len > 5) {
-                if (sorted.some(c => c.rank === '2')) {
-                    return { combo: null, error: '«2» тоо дараалалд ордоггүй!' };
-                }
-                if (isConsecutiveRanks(sorted)) {
-                    return {
-                        combo: {
-                            category: 'run_long',
-                            type: 'run_long',
-                            label: `${len}-тай дараалал`,
-                            length: len,
-                            suitVal: highCard.suitVal,
-                            highPower: highCard.power
-                        }
-                    };
-                }
+            if (len > 5 && isConsecutiveRanks(sorted)) {
+                return { combo: { category: 'run_long', type: 'run_long', label: `${len}-тай дараалал`, length: len, suitVal: highCard.suitVal, highPower: highCard.power } };
             }
 
-            return {
-                combo: null,
-                error: 'Буруу хослол! Ганц, хос, гурвал, 3+ дараалал эсвэл 5 хөзрийн покер хослол сонгоно уу.'
-            };
+            return { combo: null, error: 'Буруу хослол! Ганц, хос, гурвал, 3+ дараалал эсвэл 5 хөзрийн покер хослол сонгоно уу.' };
         }
 
         function canBeatWithReason(newCombo, prevCombo) {
             if (!prevCombo) return { ok: true };
 
-            // 5-card poker hands comparison
             if (prevCombo.category === 'poker5') {
                 if (newCombo.category !== 'poker5') {
-                    return {
-                        ok: false,
-                        error: 'Ширээн дээр 5 хөзрийн покер хослол байна. Та заавал 5 хөзрийн покер хослолоор дарна уу.'
-                    };
+                    return { ok: false, error: 'Ширээн дээр 5 хөзрийн покер хослол байна. Заавал 5 хөзрийн хослолоор дарна уу.' };
                 }
-                if (newCombo.pokerRank > prevCombo.pokerRank) {
-                    return { ok: true };
-                }
+                if (newCombo.pokerRank > prevCombo.pokerRank) return { ok: true };
                 if (newCombo.pokerRank < prevCombo.pokerRank) {
-                    return {
-                        ok: false,
-                        error: `Таны «${newCombo.label}» нь ширээн дээрх «${prevCombo.label}»-аас покер эрэмбээр доогуур байна.`
-                    };
+                    return { ok: false, error: `Таны «${newCombo.label}» нь ширээн дээрх «${prevCombo.label}»-аас доогуур байна.` };
                 }
                 if (newCombo.highPower <= prevCombo.highPower) {
-                    return {
-                        ok: false,
-                        error: 'Ижил төрлийн 5 хөзрийн хослол тул илүү өндөр хөзрөөр дарна уу.'
-                    };
+                    return { ok: false, error: 'Ижил төрлийн 5 хөзрийн хослол тул илүү өндөр тавт/хөзрөөр дарна уу.' };
                 }
                 return { ok: true };
             }
 
             if (newCombo.category === 'poker5') {
-                return {
-                    ok: false,
-                    error: `Ширээн дээр «${prevCombo.label}» байгаа тул ижил төрлийн хослолоор дарна уу.`
-                };
+                return { ok: false, error: `Ширээн дээр «${prevCombo.label}» байгаа тул ижил төрлийн хослолоор дарна уу.` };
             }
 
             if (newCombo.type !== prevCombo.type || newCombo.length !== prevCombo.length) {
-                return {
-                    ok: false,
-                    error: `Ширээн дээр «${prevCombo.label}» байгаа тул та заавал «${prevCombo.label}» гаргана уу.`
-                };
+                return { ok: false, error: `Ширээн дээр «${prevCombo.label}» байгаа тул заавал «${prevCombo.label}» гаргана уу.` };
             }
 
             if (eatBySuit && (newCombo.type === 'single' || newCombo.type === 'pair' || newCombo.type === 'triple')) {
                 const prevRank = Math.floor(prevCombo.highPower / 4);
                 const newRank = Math.floor(newCombo.highPower / 4);
-                if (newRank > prevRank) {
-                    return { ok: true };
-                }
-                if (newRank === prevRank && newCombo.suitVal > prevCombo.suitVal) {
-                    return { ok: true };
-                }
-                return {
-                    ok: false,
-                    error: '«Өнгөөр идэх» горимд илүү том тоо эсвэл ижил тоонд ♦ < ♣ < ♥ < ♠ өнгөөр идэх хөзөр гаргана уу.'
-                };
+                if (newRank > prevRank) return { ok: true };
+                if (newRank === prevRank && newCombo.suitVal > prevCombo.suitVal) return { ok: true };
+                return { ok: false, error: '«Өнгөөр идэх» горимд илүү том тоо эсвэл ижил тоонд ♦ < ♣ < ♥ < ♠ өнгөөр идэх хөзөр гаргана уу.' };
             }
 
             if (newCombo.highPower <= prevCombo.highPower) {
-                return {
-                    ok: false,
-                    error: 'Таны сонгосон хөзрүүд ширээн дээрх хөзрүүдээс жижиг байна.'
-                };
+                return { ok: false, error: 'Таны сонгосон хөзрүүд ширээн дээрх хөзрүүдээс жижиг байна.' };
             }
             return { ok: true };
         }
@@ -871,18 +952,14 @@
         function setRefereeMessage(msg, isError = false) {
             const el = document.getElementById('referee-text');
             el.textContent = `⚖️ Шүүгч: ${msg}`;
-            el.className = isError
-                ? 'text-xs sm:text-sm font-bold text-rose-300'
-                : 'text-xs sm:text-sm font-bold text-amber-200';
+            el.className = isError ? 'text-xs sm:text-sm font-bold text-rose-300' : 'text-xs sm:text-sm font-bold text-amber-200';
         }
 
         function showToast(msg, icon = 'ℹ️', isError = false) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             toast.className = `px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 border animate-pop ${
-                isError
-                    ? 'bg-rose-950/95 border-rose-400 text-rose-100'
-                    : 'bg-slate-900/95 border-amber-400/70 text-amber-100'
+                isError ? 'bg-rose-950/95 border-rose-400 text-rose-100' : 'bg-slate-900/95 border-amber-400/70 text-amber-100'
             }`;
             toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
             container.appendChild(toast);
@@ -910,9 +987,7 @@
                 </div>
             `;
 
-            if (selectable && onClick) {
-                el.addEventListener('click', () => onClick(card.id));
-            }
+            if (selectable && onClick) el.addEventListener('click', () => onClick(card.id));
             return el;
         }
 
@@ -926,9 +1001,7 @@
             const checkbox = document.getElementById('toggle-eat-by-suit');
             if (checkbox) checkbox.checked = eatBySuit;
             const badge = document.getElementById('game-suit-rule-badge');
-            if (badge) {
-                badge.textContent = eatBySuit ? 'Өнгөөр идэх: АСААЛТТАЙ' : 'Өнгөөр идэх: УНТРААЛТТАЙ';
-            }
+            if (badge) badge.textContent = eatBySuit ? 'Өнгөөр идэх: АСААЛТТАЙ' : 'Өнгөөр идэх: УНТРААЛТТАЙ';
         }
 
         function updateScoreboard() {
@@ -940,11 +1013,7 @@
             document.getElementById('sb-my-score').textContent = `${myScoreVal} / ${targetScore}`;
             document.getElementById('sb-opp-score').textContent = `${oppScoreVal} / ${targetScore}`;
             document.getElementById('sb-round-badge').textContent = `Үе ${roundNumber}`;
-
-            document.getElementById('score-pill-me').classList.toggle('ring-2', myScoreVal === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-me').classList.toggle('ring-amber-400', myScoreVal === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-opp').classList.toggle('ring-2', oppScoreVal === targetScore - 1 && targetScore > 1);
-            document.getElementById('score-pill-opp').classList.toggle('ring-amber-400', oppScoreVal === targetScore - 1 && targetScore > 1);
+            document.getElementById('chat-room-badge').textContent = mode === 'friend' && roomId ? `Өрөө: ${roomId}` : 'Локал';
             syncSuitRuleBadges();
         }
 
@@ -957,18 +1026,12 @@
             document.getElementById('player-card-count').textContent = myHand.length;
             document.getElementById('opponent-card-count').textContent = oppHand.length;
 
-            document.getElementById('player-turn-dot').className = `w-2.5 h-2.5 rounded-full ${
-                isMyTurn ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'
-            }`;
-            document.getElementById('opponent-turn-dot').className = `w-2.5 h-2.5 rounded-full ${
-                !isMyTurn && !gameOver ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'
-            }`;
+            document.getElementById('player-turn-dot').className = `w-2.5 h-2.5 rounded-full ${isMyTurn ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`;
+            document.getElementById('opponent-turn-dot').className = `w-2.5 h-2.5 rounded-full ${!isMyTurn && !gameOver ? 'bg-amber-400 animate-pulse' : 'bg-slate-500'}`;
 
             const oppContainer = document.getElementById('opponent-cards');
             oppContainer.innerHTML = '';
-            for (let i = 0; i < oppHand.length; i++) {
-                oppContainer.appendChild(createCardBackElement());
-            }
+            for (let i = 0; i < oppHand.length; i++) oppContainer.appendChild(createCardBackElement());
 
             const tableContainer = document.getElementById('table-cards');
             const tableLabel = document.getElementById('table-combo-label');
@@ -1001,13 +1064,10 @@
                 roomId,
                 hostName: role === 'host' ? myName : opponentName,
                 guestName: role === 'guest' ? myName : opponentName,
-                targetScore
+                targetScore,
+                chat: []
             };
-
             const prevGame = room.game || {};
-            const nextHostHand = role === 'host' ? myHand : (prevGame.hostHand || oppHand);
-            const nextGuestHand = role === 'guest' ? myHand : (prevGame.guestHand || oppHand);
-
             room.targetScore = targetScore;
             room.eatBySuit = eatBySuit;
             room.game = {
@@ -1015,8 +1075,8 @@
                 roundNumber,
                 hostScore,
                 guestScore,
-                hostHand: nextHostHand,
-                guestHand: nextGuestHand,
+                hostHand: role === 'host' ? myHand : (prevGame.hostHand || oppHand),
+                guestHand: role === 'guest' ? myHand : (prevGame.guestHand || oppHand),
                 currentTurn,
                 lastPlay,
                 gameOver,
@@ -1060,20 +1120,15 @@
             document.getElementById('modal-roundover').classList.add('hidden');
             document.getElementById('modal-gameover').classList.add('hidden');
             showScreen('game');
-
-            if (g.refereeMsg) {
-                setRefereeMessage(g.refereeMsg);
-            }
+            if (g.refereeMsg) setRefereeMessage(g.refereeMsg);
+            renderChatMessages(room.chat || []);
             renderGame();
             return true;
         }
 
         function toggleSelectCard(id) {
-            if (selectedIds.has(id)) {
-                selectedIds.delete(id);
-            } else {
-                selectedIds.add(id);
-            }
+            if (selectedIds.has(id)) selectedIds.delete(id);
+            else selectedIds.add(id);
             renderGame();
         }
 
@@ -1095,23 +1150,21 @@
             gameOver = true;
             clearTimeout(botTimer);
 
-            if (winnerSide === 'host') {
-                hostScore += 1;
-            } else {
-                guestScore += 1;
-            }
+            if (winnerSide === 'host') hostScore += 1;
+            else guestScore += 1;
             updateScoreboard();
 
             const hostLabel = role === 'host' ? myName : opponentName;
             const guestLabel = role === 'guest' ? myName : opponentName;
 
             if (hostScore >= targetScore || guestScore >= targetScore) {
-                const matchWinnerName = hostScore >= targetScore ? hostLabel : guestLabel;
+                const matchWinnerSide = hostScore >= targetScore ? 'host' : 'guest';
+                const matchWinnerName = matchWinnerSide === 'host' ? hostLabel : guestLabel;
+                recordMatchResult(matchWinnerSide === role);
+
                 document.getElementById('gameover-title').textContent = `ЯЛАГЧ: ${matchWinnerName}!`;
-                document.getElementById('gameover-subtitle').textContent =
-                    `${matchWinnerName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
-                document.getElementById('gameover-scoreline').textContent =
-                    `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
+                document.getElementById('gameover-subtitle').textContent = `${matchWinnerName} зорилтот ${targetScore} оноонд түрүүлж хүрлээ.`;
+                document.getElementById('gameover-scoreline').textContent = `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
                 document.getElementById('modal-gameover').classList.remove('hidden');
                 persistFriendGameState();
                 spawnConfetti();
@@ -1119,12 +1172,11 @@
             }
 
             const roundWinnerName = winnerSide === 'host' ? hostLabel : guestLabel;
-            document.getElementById('roundover-emoji').textContent = winnerSide === 'host' ? '🎉' : '🃏';
+            document.getElementById('roundover-emoji').textContent = winnerSide === role ? '🎉' : '🃏';
             document.getElementById('roundover-round-label').textContent = `Үе ${roundNumber} дууслаа`;
             document.getElementById('roundover-title').textContent = `${roundWinnerName} энэ үед хожлоо (+1 оноо)!`;
             document.getElementById('roundover-target').textContent = String(targetScore);
-            document.getElementById('roundover-scoreline').textContent =
-                `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
+            document.getElementById('roundover-scoreline').textContent = `${hostLabel} ${hostScore} - ${guestScore} ${guestLabel}`;
             document.getElementById('modal-roundover').classList.remove('hidden');
             persistFriendGameState();
         }
@@ -1137,15 +1189,9 @@
             lastPlay = null;
 
             const { hand1, hand2, starter } = dealTwoHands();
-
             if (mode === 'friend') {
-                if (role === 'host') {
-                    myHand = hand1;
-                    oppHand = hand2;
-                } else {
-                    myHand = hand2;
-                    oppHand = hand1;
-                }
+                myHand = role === 'host' ? hand1 : hand2;
+                oppHand = role === 'host' ? hand2 : hand1;
             } else {
                 myHand = hand1;
                 oppHand = hand2;
@@ -1164,12 +1210,7 @@
             renderGame();
 
             if (mode === 'friend') {
-                const room = getRoomState(roomId) || {
-                    roomId,
-                    hostName: hostLabel,
-                    guestName: guestLabel,
-                    targetScore
-                };
+                const room = getRoomState(roomId) || { roomId, hostName: hostLabel, guestName: guestLabel, targetScore, chat: [] };
                 room.targetScore = targetScore;
                 room.eatBySuit = eatBySuit;
                 room.game = {
@@ -1187,18 +1228,19 @@
                     updatedAt: Date.now()
                 };
                 saveRoomState(roomId, room);
-            } else if (currentTurn === 'guest' && mode === 'bot') {
-                botTimer = setTimeout(botTakeTurn, 900);
+                renderChatMessages(room.chat || []);
+            } else {
+                renderChatMessages(localChat);
+                if (currentTurn === 'guest' && mode === 'bot') {
+                    botTimer = setTimeout(botTakeTurn, 900);
+                }
             }
         }
 
         function startNewMatch(selectedMode = mode, customOpponentName = null) {
             mode = selectedMode;
-            if (customOpponentName) {
-                opponentName = customOpponentName;
-            } else if (selectedMode === 'bot') {
-                opponentName = 'Компьютер';
-            }
+            if (customOpponentName) opponentName = customOpponentName;
+            else if (selectedMode === 'bot') opponentName = 'Компьютер';
             hostScore = 0;
             guestScore = 0;
             roundNumber = 1;
@@ -1207,7 +1249,6 @@
 
         function handlePlayerPlay() {
             if (currentTurn !== role || gameOver) return;
-
             const chosen = myHand.filter(c => selectedIds.has(c.id));
             const analyzed = analyzeComboWithReason(chosen);
             if (!analyzed.combo) {
@@ -1215,7 +1256,6 @@
                 showToast(analyzed.error, '⚠️', true);
                 return;
             }
-
             if (lastPlay && lastPlay.by !== role) {
                 const beat = canBeatWithReason(analyzed.combo, lastPlay.combo);
                 if (!beat.ok) {
@@ -1263,50 +1303,29 @@
 
         function findBotMove() {
             const needBeat = lastPlay && lastPlay.by !== 'guest';
-
             if (!needBeat) {
-                if (oppHand.length > 0) {
-                    return { cards: [oppHand[0]], combo: analyzeComboWithReason([oppHand[0]]).combo };
-                }
-                return null;
+                return oppHand.length > 0 ? { cards: [oppHand[0]], combo: analyzeComboWithReason([oppHand[0]]).combo } : null;
             }
-
             const prev = lastPlay.combo;
             if (prev.type === 'single') {
                 for (const card of oppHand) {
                     const candidate = analyzeComboWithReason([card]).combo;
-                    if (candidate && canBeatWithReason(candidate, prev).ok) {
-                        return { cards: [card], combo: candidate };
-                    }
+                    if (candidate && canBeatWithReason(candidate, prev).ok) return { cards: [card], combo: candidate };
                 }
             } else if (prev.type === 'pair') {
                 for (let i = 0; i < oppHand.length - 1; i++) {
                     if (oppHand[i].rankVal === oppHand[i + 1].rankVal) {
                         const pair = [oppHand[i], oppHand[i + 1]];
                         const candidate = analyzeComboWithReason(pair).combo;
-                        if (candidate && canBeatWithReason(candidate, prev).ok) {
-                            return { cards: pair, combo: candidate };
-                        }
-                    }
-                }
-            } else if (prev.type === 'triple') {
-                for (let i = 0; i < oppHand.length - 2; i++) {
-                    if (oppHand[i].rankVal === oppHand[i + 1].rankVal && oppHand[i + 1].rankVal === oppHand[i + 2].rankVal) {
-                        const triple = [oppHand[i], oppHand[i + 1], oppHand[i + 2]];
-                        const candidate = analyzeComboWithReason(triple).combo;
-                        if (candidate && canBeatWithReason(candidate, prev).ok) {
-                            return { cards: triple, combo: candidate };
-                        }
+                        if (candidate && canBeatWithReason(candidate, prev).ok) return { cards: pair, combo: candidate };
                     }
                 }
             }
-
             return null;
         }
 
         function botTakeTurn() {
             if (currentTurn !== 'guest' || gameOver || mode !== 'bot') return;
-
             const move = findBotMove();
             if (!move) {
                 lastPlay = null;
@@ -1315,67 +1334,22 @@
                 renderGame();
                 return;
             }
-
             const moveIds = new Set(move.cards.map(c => c.id));
             oppHand = oppHand.filter(c => !moveIds.has(c.id));
             lastPlay = { by: 'guest', cards: sortCards(move.cards), combo: move.combo };
             setRefereeMessage(`${opponentName} «${move.combo.label}» гаргалаа.`);
-
             if (oppHand.length === 0) {
                 renderGame();
                 handleRoundWin('guest');
                 return;
             }
-
             currentTurn = 'host';
             renderGame();
         }
 
         function readPlayerName() {
             const val = document.getElementById('input-player-name').value.trim();
-            return val || 'Тоглогч';
-        }
-
-        function initTargetScoreControls() {
-            const pills = document.querySelectorAll('.score-pill');
-            const customInput = document.getElementById('input-custom-score');
-
-            pills.forEach(pill => {
-                pill.addEventListener('click', () => {
-                    targetScore = Number(pill.dataset.score);
-                    customInput.value = '';
-                    pills.forEach(p => {
-                        const active = Number(p.dataset.score) === targetScore;
-                        p.className = active
-                            ? 'score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition'
-                            : 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
-                    });
-                });
-            });
-
-            customInput.addEventListener('input', () => {
-                const parsed = parseInt(customInput.value, 10);
-                if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) {
-                    targetScore = parsed;
-                    pills.forEach(p => {
-                        p.className = 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
-                    });
-                }
-            });
-
-            document.getElementById('toggle-eat-by-suit').addEventListener('change', (e) => {
-                eatBySuit = Boolean(e.target.checked);
-                syncSuitRuleBadges();
-            });
-
-            document.getElementById('btn-toggle-suit-ingame').addEventListener('click', () => {
-                eatBySuit = !eatBySuit;
-                syncSuitRuleBadges();
-                const statusText = eatBySuit ? 'АСААЛТТАЙ (♦ < ♣ < ♥ < ♠)' : 'УНТРААЛТТАЙ';
-                setRefereeMessage(`«Өнгөөр идэх» тохиргоо ${statusText} боллоо.`);
-                showToast(`Өнгөөр идэх: ${eatBySuit ? 'Асаалттай' : 'Унтраалттай'}`, '🎨');
-                persistFriendGameState();
-            });
+            return val || loadProfile().name || 'Тоглогч';
         }
 
         function renderIncomingRequestUI(request) {
@@ -1399,30 +1373,16 @@
             if (!roomId) return;
             const room = getRoomState(roomId);
             if (!room) {
-                if (showFeedbackToast) {
-                    showToast(`${roomId} өрөөний хүсэлт олдсонгүй.`, 'ℹ️');
-                }
+                if (showFeedbackToast) showToast(`${roomId} өрөөний хүсэлт олдсонгүй.`, 'ℹ️');
                 renderIncomingRequestUI(null);
                 return;
             }
-            if (room.targetScore) {
-                targetScore = room.targetScore;
-                document.getElementById('lobby-target-score').textContent = String(targetScore);
-            }
-            if (typeof room.eatBySuit === 'boolean') {
-                eatBySuit = room.eatBySuit;
-                syncSuitRuleBadges();
-            }
             if (room.request && room.request.status === 'pending') {
                 renderIncomingRequestUI(room.request);
-                if (showFeedbackToast) {
-                    showToast(`${room.request.fromName}-ийн хүсэлт ирсэн байна!`, '📩');
-                }
+                if (showFeedbackToast) showToast(`${room.request.fromName}-ийн хүсэлт ирсэн байна!`, '📩');
             } else {
                 renderIncomingRequestUI(null);
-                if (showFeedbackToast) {
-                    showToast('Шинэ хүсэлт одоогоор ирээгүй байна.', '🔍');
-                }
+                if (showFeedbackToast) showToast('Шинэ хүсэлт одоогоор ирээгүй байна.', '🔍');
             }
         }
 
@@ -1450,22 +1410,10 @@
             } else if (room && room.request && room.request.status === 'pending') {
                 statusText.textContent = `«${room.request.fromName}» нэрээр хүсэлт илгээсэн. Зөвшөөрөхийг хүлээж байна...`;
                 enterBtn.classList.add('hidden');
-            } else if (room && room.request && room.request.status === 'declined') {
-                statusText.textContent = `Хүсэлтээс татгалзсан байна.`;
-                enterBtn.classList.add('hidden');
             } else {
                 statusText.textContent = `${cleanCode} өрөө рүү хүсэлт илгээгээд зөвшөөрөхийг хүлээнэ.`;
                 enterBtn.classList.add('hidden');
             }
-        }
-
-        function activateJoinMode(code) {
-            const cleanCode = (code || '').trim().toUpperCase();
-            if (!cleanCode) {
-                showToast('Өрөөний кодоо оруулна уу.', '⚠️', true);
-                return;
-            }
-            syncJoinUiWithRoom(cleanCode);
         }
 
         function openLobby() {
@@ -1475,7 +1423,7 @@
             roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
             setUrlRoom(roomId, targetScore);
 
-            const roomObj = {
+            saveRoomState(roomId, {
                 roomId,
                 hostName: myName,
                 guestName: 'Найз',
@@ -1483,14 +1431,13 @@
                 eatBySuit,
                 request: null,
                 game: null,
+                chat: [],
                 createdAt: Date.now()
-            };
-            saveRoomState(roomId, roomObj);
+            });
 
             const url = new URL(window.location.href);
             url.searchParams.set('room', roomId);
             url.searchParams.set('score', String(targetScore));
-
             document.getElementById('invite-link-input').value = url.toString();
             document.getElementById('lobby-room-id').textContent = roomId;
             document.getElementById('lobby-target-score').textContent = String(targetScore);
@@ -1498,98 +1445,101 @@
             showScreen('lobby');
         }
 
-        function sendJoinRequestToRoom() {
-            if (!roomId) return;
-            const requesterName = readPlayerName();
-            myName = requesterName;
-            role = 'guest';
-            const code = roomId.toUpperCase();
-
-            const room = getRoomState(code) || {
-                roomId: code,
-                hostName: 'Өрөөний эзэн',
-                guestName: requesterName,
-                targetScore,
-                eatBySuit,
-                request: null,
-                game: null,
-                createdAt: Date.now()
-            };
-
-            room.guestName = requesterName;
-            room.request = {
-                fromName: requesterName,
-                status: 'pending',
-                sentAt: Date.now()
-            };
-            saveRoomState(code, room);
-
-            syncJoinUiWithRoom(code);
-            showToast(`${code} өрөө рүү хүсэлт илгээлээ!`, '📩');
-        }
-
         function handleIncomingRoomUpdate(code, room) {
             if (!code || !roomId || code.toUpperCase() !== roomId.toUpperCase()) return;
+            if (room && Array.isArray(room.chat)) renderChatMessages(room.chat);
 
             if (role === 'host') {
-                const isLobbyVisible = !document.getElementById('screen-lobby').classList.contains('hidden');
-                if (isLobbyVisible) {
-                    checkRoomRequests(false);
-                }
-                if (mode === 'friend' && room.game && room.game.active) {
-                    applyFriendRoomGame(room);
-                }
+                if (!document.getElementById('screen-lobby').classList.contains('hidden')) checkRoomRequests(false);
+                if (mode === 'friend' && room && room.game && room.game.active) applyFriendRoomGame(room);
             } else if (role === 'guest') {
                 syncJoinUiWithRoom(roomId);
-                if (room.game && room.game.active) {
-                    const gName = readPlayerName();
-                    myName = gName;
-                    opponentName = room.hostName || 'Өрөөний эзэн';
-                    applyFriendRoomGame(room);
-                }
+                if (room && room.game && room.game.active) applyFriendRoomGame(room);
             }
         }
 
         function bindEvents() {
-            initTargetScoreControls();
+            updateProfileUI();
             syncSuitRuleBadges();
+
+            document.getElementById('btn-save-profile').addEventListener('click', () => {
+                const name = document.getElementById('input-player-name').value.trim();
+                if (!name) {
+                    showToast('Нэрээ оруулна уу.', '⚠️', true);
+                    return;
+                }
+                const p = loadProfile();
+                p.name = name;
+                saveProfile(p);
+                showToast(`«${name}» бүртгэл хадгалагдлаа!`, '👤');
+            });
+
+            document.getElementById('btn-open-profile').addEventListener('click', () => {
+                updateProfileUI();
+                document.getElementById('modal-profile').classList.remove('hidden');
+            });
+            document.getElementById('btn-close-profile').addEventListener('click', () => {
+                document.getElementById('modal-profile').classList.add('hidden');
+            });
+            document.getElementById('btn-reset-stats').addEventListener('click', () => {
+                const p = loadProfile();
+                p.games = 0; p.wins = 0; p.losses = 0;
+                saveProfile(p);
+                showToast('Статистик тэглэгдлээ.', '🔄');
+            });
+
+            document.querySelectorAll('.score-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    targetScore = Number(pill.dataset.score);
+                    document.getElementById('input-custom-score').value = '';
+                    document.querySelectorAll('.score-pill').forEach(p => {
+                        const active = Number(p.dataset.score) === targetScore;
+                        p.className = active
+                            ? 'score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition'
+                            : 'score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition';
+                    });
+                });
+            });
+
+            document.getElementById('input-custom-score').addEventListener('input', (e) => {
+                const parsed = parseInt(e.target.value, 10);
+                if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) targetScore = parsed;
+            });
+
+            document.getElementById('toggle-eat-by-suit').addEventListener('change', (e) => {
+                eatBySuit = Boolean(e.target.checked);
+                syncSuitRuleBadges();
+            });
+
+            document.getElementById('btn-toggle-suit-ingame').addEventListener('click', () => {
+                eatBySuit = !eatBySuit;
+                syncSuitRuleBadges();
+                setRefereeMessage(`«Өнгөөр идэх» тохиргоо ${eatBySuit ? 'АСААЛТТАЙ' : 'УНТРААЛТТАЙ'} боллоо.`);
+                persistFriendGameState();
+            });
 
             document.getElementById('btn-play-bot').addEventListener('click', () => {
                 myName = readPlayerName();
                 role = 'host';
                 roomId = null;
+                localChat = [];
                 setUrlRoom(null, targetScore);
                 startNewMatch('bot', 'Компьютер');
             });
 
             document.getElementById('btn-create-room').addEventListener('click', openLobby);
-
-            document.getElementById('btn-join-by-code').addEventListener('click', () => {
-                activateJoinMode(document.getElementById('input-join-code').value);
-            });
-
-            document.getElementById('input-join-code').addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    activateJoinMode(document.getElementById('input-join-code').value);
-                }
-            });
-
+            document.getElementById('btn-join-by-code').addEventListener('click', () => syncJoinUiWithRoom(document.getElementById('input-join-code').value));
             document.getElementById('btn-copy-code').addEventListener('click', () => {
-                if (!roomId) return;
-                navigator.clipboard?.writeText(roomId).catch(() => {});
+                if (roomId) navigator.clipboard?.writeText(roomId).catch(() => {});
                 showToast(`Өрөөний код (${roomId}) хуулагдлаа!`, '🔑');
             });
-
             document.getElementById('btn-copy-link').addEventListener('click', () => {
                 const input = document.getElementById('invite-link-input');
                 input.select();
                 navigator.clipboard?.writeText(input.value).catch(() => {});
                 showToast('Урилгын линк хуулагдлаа!', '📋');
             });
-
-            document.getElementById('btn-check-requests').addEventListener('click', () => {
-                checkRoomRequests(true);
-            });
+            document.getElementById('btn-check-requests').addEventListener('click', () => checkRoomRequests(true));
 
             document.getElementById('btn-accept-request').addEventListener('click', () => {
                 const friendName = (pendingRequest && pendingRequest.fromName) || 'Найз';
@@ -1597,30 +1547,17 @@
                 myName = readPlayerName();
                 opponentName = friendName;
                 if (roomId) {
-                    const room = getRoomState(roomId) || {
-                        roomId,
-                        hostName: myName,
-                        guestName: friendName,
-                        targetScore,
-                        eatBySuit
-                    };
+                    const room = getRoomState(roomId) || { roomId, hostName: myName, guestName: friendName, targetScore, eatBySuit, chat: [] };
                     room.hostName = myName;
                     room.guestName = friendName;
-                    room.eatBySuit = eatBySuit;
-                    room.request = {
-                        ...(room.request || {}),
-                        fromName: friendName,
-                        status: 'accepted'
-                    };
+                    room.request = { ...(room.request || {}), fromName: friendName, status: 'accepted' };
                     saveRoomState(roomId, room);
                 }
                 renderIncomingRequestUI(null);
-                showToast(`${friendName}-ийн хүсэлтийг зөвшөөрлөө! Хоёуланд нь тоглоом эхэллээ.`, '✅');
                 startNewMatch('friend', friendName);
             });
 
             document.getElementById('btn-decline-request').addEventListener('click', () => {
-                const friendName = (pendingRequest && pendingRequest.fromName) || 'Найз';
                 if (roomId) {
                     const room = getRoomState(roomId);
                     if (room && room.request) {
@@ -1629,7 +1566,6 @@
                     }
                 }
                 renderIncomingRequestUI(null);
-                showToast(`${friendName}-ийн хүсэлтээс татгалзлаа.`, '❌');
             });
 
             document.getElementById('btn-enter-accepted-game').addEventListener('click', () => {
@@ -1637,51 +1573,44 @@
                 myName = readPlayerName();
                 role = 'guest';
                 const room = getRoomState(roomId);
-                if (room && room.game && room.game.active) {
-                    applyFriendRoomGame(room);
-                } else {
-                    showToast('Өрөөний эзэн тоглолтыг эхлүүлж байна...', '⏳');
-                }
+                if (room && room.game && room.game.active) applyFriendRoomGame(room);
             });
 
-            document.getElementById('btn-leave-lobby').addEventListener('click', () => {
-                setUrlRoom(null, targetScore);
-                showScreen('home');
+            document.getElementById('btn-send-request').addEventListener('click', () => {
+                if (!roomId) return;
+                myName = readPlayerName();
+                role = 'guest';
+                const code = roomId.toUpperCase();
+                const room = getRoomState(code) || { roomId: code, hostName: 'Өрөөний эзэн', guestName: myName, targetScore, eatBySuit, chat: [] };
+                room.guestName = myName;
+                room.request = { fromName: myName, status: 'pending', sentAt: Date.now() };
+                saveRoomState(code, room);
+                syncJoinUiWithRoom(code);
+                showToast(`${code} өрөө рүү хүсэлт илгээлээ!`, '📩');
             });
 
-            document.getElementById('btn-home').addEventListener('click', () => {
-                clearTimeout(botTimer);
-                document.getElementById('modal-roundover').classList.add('hidden');
-                document.getElementById('modal-gameover').classList.add('hidden');
-                showScreen('home');
-            });
-
-            document.getElementById('btn-play').addEventListener('click', handlePlayerPlay);
-            document.getElementById('btn-pass').addEventListener('click', handlePlayerPass);
-            document.getElementById('btn-clear-selection').addEventListener('click', () => {
-                selectedIds.clear();
-                renderGame();
-            });
-
-            document.getElementById('btn-next-round').addEventListener('click', () => startRound(true));
-            document.getElementById('btn-play-again').addEventListener('click', () => startNewMatch(mode, opponentName));
-            document.getElementById('btn-gameover-home').addEventListener('click', () => {
-                document.getElementById('modal-gameover').classList.add('hidden');
-                showScreen('home');
-            });
-
-            document.getElementById('btn-open-rules').addEventListener('click', () => {
-                document.getElementById('modal-rules').classList.remove('hidden');
-            });
-            document.getElementById('btn-close-rules').addEventListener('click', () => {
-                document.getElementById('modal-rules').classList.add('hidden');
-            });
-
-            document.getElementById('btn-send-request').addEventListener('click', sendJoinRequestToRoom);
             document.getElementById('btn-cancel-join').addEventListener('click', () => {
                 setUrlRoom(null, targetScore);
                 document.getElementById('home-join-actions').classList.add('hidden');
                 document.getElementById('home-host-actions').classList.remove('hidden');
+            });
+
+            document.getElementById('btn-leave-lobby').addEventListener('click', () => { setUrlRoom(null, targetScore); showScreen('home'); });
+            document.getElementById('btn-home').addEventListener('click', () => { clearTimeout(botTimer); showScreen('home'); });
+            document.getElementById('btn-play').addEventListener('click', handlePlayerPlay);
+            document.getElementById('btn-pass').addEventListener('click', handlePlayerPass);
+            document.getElementById('btn-clear-selection').addEventListener('click', () => { selectedIds.clear(); renderGame(); });
+            document.getElementById('btn-next-round').addEventListener('click', () => startRound(true));
+            document.getElementById('btn-play-again').addEventListener('click', () => startNewMatch(mode, opponentName));
+            document.getElementById('btn-gameover-home').addEventListener('click', () => { document.getElementById('modal-gameover').classList.add('hidden'); showScreen('home'); });
+            document.getElementById('btn-open-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
+            document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
+
+            document.getElementById('chat-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('chat-input');
+                sendChatMessage(input.value);
+                input.value = '';
             });
 
             if (channel) {
@@ -1695,26 +1624,18 @@
             window.addEventListener('storage', (e) => {
                 if (e.key === STORAGE_KEY && roomId) {
                     const updatedRoom = getRoomState(roomId);
-                    if (updatedRoom) {
-                        handleIncomingRoomUpdate(roomId, updatedRoom);
-                    }
+                    if (updatedRoom) handleIncomingRoomUpdate(roomId, updatedRoom);
                 }
             });
 
             const params = new URLSearchParams(window.location.search);
             const joinedRoom = params.get('room');
-            const joinedScore = parseInt(params.get('score') || '', 10);
-            if (!Number.isNaN(joinedScore) && joinedScore >= 1 && joinedScore <= 99) {
-                targetScore = joinedScore;
-            }
             if (joinedRoom) {
                 const upperRoom = joinedRoom.toUpperCase();
                 roomId = upperRoom;
                 document.getElementById('input-join-code').value = upperRoom;
                 const existingRoom = getRoomState(upperRoom);
-
                 if (existingRoom && existingRoom.game && existingRoom.game.active) {
-                    myName = existingRoom.guestName || readPlayerName();
                     role = 'guest';
                     applyFriendRoomGame(existingRoom);
                 } else {
