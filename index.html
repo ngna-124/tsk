@@ -135,10 +135,8 @@
             <!-- Target Score Selector -->
             <div id="target-score-selector" class="mb-4 text-left">
                 <label class="block text-xs font-semibold text-emerald-200 mb-1.5 ml-1">Зорилтот оноо (Хэдээр үзэх вэ?)</label>
-                <div class="grid grid-cols-4 gap-2">
-                    <button type="button" data-score="3" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">3</button>
-                    <button type="button" data-score="5" class="score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition">5</button>
-                    <button type="button" data-score="10" class="score-pill py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">10</button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-score="30" class="score-pill py-2.5 rounded-xl bg-amber-400 text-emerald-950 border border-amber-300 font-extrabold text-sm shadow-md transition">30</button>
                     <input id="input-custom-score" type="number" min="1" max="99" placeholder="Бусад"
                         class="w-full px-2 py-2 rounded-xl bg-black/25 border border-white/20 text-center text-white placeholder-white/45 focus:outline-none focus:ring-2 focus:ring-amber-400 font-bold text-sm transition">
                 </div>
@@ -229,7 +227,7 @@
                 </button>
             </div>
             <p class="text-[11px] text-emerald-200/75 mb-5">
-                Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">5</strong> • Хүсэлт: <strong id="lobby-request-status" class="text-amber-200">Хүлээж байна</strong>
+                Зорилтот оноо: <strong id="lobby-target-score" class="text-amber-300">30</strong> • Хүсэлт: <strong id="lobby-request-status" class="text-amber-200">Хүлээж байна</strong>
             </p>
 
             <div id="incoming-request-card" class="hidden p-4 rounded-2xl bg-black/45 border-2 border-amber-400 shadow-xl mb-4 animate-pop">
@@ -520,7 +518,7 @@
         let gameOver = false;
 
         let eatBySuit = true;
-        let targetScore = 5;
+        let targetScore = 30;
         let hostScore = 0;
         let guestScore = 0;
         let roundNumber = 1;
@@ -1782,6 +1780,13 @@
             document.getElementById('input-custom-score').addEventListener('input', (e) => {
                 const parsed = parseInt(e.target.value, 10);
                 if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 99) targetScore = parsed;
+                else targetScore = 30;
+                const pill = document.querySelector('.score-pill');
+                const active = !e.target.value;
+                pill.classList.toggle('bg-amber-400', active);
+                pill.classList.toggle('text-emerald-950', active);
+                pill.classList.toggle('bg-white/10', !active);
+                pill.classList.toggle('text-white', !active);
             });
 
             document.getElementById('toggle-eat-by-suit').addEventListener('change', (e) => {
@@ -1922,4 +1927,3 @@
     </script>
 </body>
 </html>
-
