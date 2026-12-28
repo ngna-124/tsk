@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>13 Хөзөр Онлайн</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -28,7 +27,7 @@
         .playing-card {
             background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
             box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, border-color 0.12s ease;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
             user-select: none;
             cursor: pointer;
         }
@@ -57,7 +56,7 @@
             100% { transform: scale(1) translateY(0); opacity: 1; }
         }
         .animate-pop {
-            animation: popIn 0.2s ease-out forwards;
+            animation: popIn 0.25s ease-out forwards;
         }
         @keyframes confettiFall {
             0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
@@ -482,10 +481,13 @@
         </div>
     </div>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script>
-        // Өөрийн Socket.IO серверийн хаягийг энд бичнэ (жишээ нь 'https://your-server.onrender.com')
-        const SOCKET_SERVER_URL = 'http://localhost:3000';
+        // Firebase Realtime Database URL (төгсгөлд нь '/' тавихгүй)
+        const FIREBASE_DB_URL = 'https://tskn2-b2737-default-rtdb.asia-southeast1.firebasedatabase.app';
 
+        // Suit order: ♦ (0) < ♣ (1) < ♥ (2) < ♠ (3)
         const RANKS = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
         const SUITS = [
             { symbol: '♦', name: 'Дөрвөлжин', color: 'text-red-600', value: 0 },
@@ -502,17 +504,9 @@
             straight_flush: 5
         };
 
-        const STORAGE_KEY = 'thirteen_socket_rooms_v1';
+        const STORAGE_KEY = 'thirteen_rooms_v4';
         const PROFILE_KEY = 'thirteen_profile_v1';
-        const SESSION_KEY = 'thirteen_session_role_v1';
-
-        const socket = typeof io !== 'undefined'
-            ? io(SOCKET_SERVER_URL, {
-                reconnection: true,
-                reconnectionAttempts: Infinity,
-                reconnectionDelay: 600
-            })
-            : null;
+        const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('thirteen_rooms_channel_v4') : null;
 
         let mode = 'bot';
         let role = 'host';
@@ -535,27 +529,23 @@
         let botTimer = null;
         let localChat = [];
         let roomCache = {};
+        let pollTimer = null;
+        let lastSeenRemote = '';
+        let lastSeenGame = 0;
+        let db = null;
+        let listenRef = null;
+        let listenRoom = null;
 
-        function saveSessionRole(code, r) {
-            try {
-                if (code) {
-                    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ roomId: code.toUpperCase(), role: r }));
-                } else {
-                    sessionStorage.removeItem(SESSION_KEY);
-                }
-            } catch {}
+        function hasFirebaseConfig() {
+            return typeof firebase !== 'undefined' && typeof FIREBASE_DB_URL === 'string' && FIREBASE_DB_URL.trim().startsWith('http');
         }
 
-        function loadSessionRole(code) {
-            try {
-                const raw = sessionStorage.getItem(SESSION_KEY);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (!code || (parsed.roomId && parsed.roomId.toUpperCase() === code.toUpperCase())) {
-                    return parsed.role || null;
-                }
-            } catch {}
-            return null;
+        function roomRef(code) {
+            if (!db) {
+                firebase.initializeApp({ databaseURL: FIREBASE_DB_URL.trim() });
+                db = firebase.database();
+            }
+            return db.ref(`rooms/${code.toUpperCase()}`);
         }
 
         function normalizeChatArray(chatData) {
@@ -564,6 +554,7 @@
             return [];
         }
 
+        // ---------- USER PROFILE ----------
         function loadProfile() {
             try {
                 const raw = localStorage.getItem(PROFILE_KEY);
@@ -609,6 +600,7 @@
             saveProfile(p);
         }
 
+        // ---------- STORAGE / ROOM (LOCAL + FIREBASE SYNC) ----------
         function readRoomsStore() {
             try {
                 return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -623,6 +615,42 @@
             } catch {}
         }
 
+        function broadcastRoomUpdate(code, room) {
+            if (channel) {
+                channel.postMessage({ type: 'room_update', roomId: code, room });
+            }
+        }
+
+        // SDK нь дарааллыг хадгалж, сүлжээ тасарвал дахин холбогдоход илгээнэ
+        function reportWrite(promise) {
+            promise.catch(() => showToast('Илгээж чадсангүй. Firebase Rules-ээ шалгана уу.', '⚠️', true));
+        }
+
+        // keys өгвөл зөвхөн тэр талбаруудыг шинэчилнэ (бусдыг дарж бичихгүй)
+        function saveRoomState(code, roomObj, keys) {
+            if (!code) return;
+            const upper = code.toUpperCase();
+            const stamped = { ...roomObj, roomId: upper, chat: normalizeChatArray(roomObj.chat) };
+            roomCache[upper] = stamped;
+            if (stamped.game) lastSeenGame = stamped.game.updatedAt;
+
+            const store = readRoomsStore();
+            store[upper] = stamped;
+            writeRoomsStore(store);
+            broadcastRoomUpdate(upper, stamped);
+
+            if (!hasFirebaseConfig()) return;
+            const clean = JSON.parse(JSON.stringify(stamped));
+            if (!keys) {
+                reportWrite(roomRef(upper).set(clean));
+                return;
+            }
+            if (!keys.length) return;
+            const patch = { roomId: upper };
+            keys.forEach(k => { patch[k] = clean[k] ?? null; });
+            reportWrite(roomRef(upper).update(patch));
+        }
+
         function getRoomState(code) {
             if (!code) return null;
             const upper = code.toUpperCase();
@@ -631,35 +659,55 @@
             return store[upper] || null;
         }
 
-        function cacheRoomLocally(code, roomObj) {
-            if (!code || !roomObj) return;
-            const upper = code.toUpperCase();
-            const normalized = {
-                ...roomObj,
-                roomId: upper,
-                chat: normalizeChatArray(roomObj.chat)
-            };
-            roomCache[upper] = normalized;
-            const store = readRoomsStore();
-            store[upper] = normalized;
-            writeRoomsStore(store);
+        // Сервер дээрх өгөгдөл л үнэн. Утасны цагийг харьцуулахгүй.
+        function applyRemoteRoom(upper, data) {
+            if (!data) return null;
+            const chat = normalizeChatArray(data.chat).filter(Boolean)
+                .sort((a, b) => parseInt(a.id, 10) - parseInt(b.id, 10)).slice(-60);
+            const normalized = { ...data, chat };
+            const snapshot = JSON.stringify(normalized);
+            if (snapshot !== lastSeenRemote) {
+                lastSeenRemote = snapshot;
+                roomCache[upper] = normalized;
+                const store = readRoomsStore();
+                store[upper] = normalized;
+                writeRoomsStore(store);
+                handleIncomingRoomUpdate(upper, normalized);
+            }
+            return normalized;
         }
 
-        function saveRoomState(code, roomObj) {
-            if (!code) return;
-            const upper = code.toUpperCase();
-            const stamped = {
-                ...roomObj,
-                roomId: upper,
-                chat: normalizeChatArray(roomObj.chat),
-                updatedAt: Date.now()
-            };
-            cacheRoomLocally(upper, stamped);
-            saveSessionRole(upper, role);
+        // onValue: өөрчлөлт гармагц өгөгдөл нь өөрөө ирнэ
+        function listenToRoom() {
+            const wanted = roomId && mode === 'friend' && hasFirebaseConfig() ? roomId.toUpperCase() : null;
+            if (wanted === listenRoom) return;
+            if (listenRef) listenRef.off();
+            listenRef = null;
+            listenRoom = wanted;
+            lastSeenRemote = '';
+            if (!wanted) return;
+            listenRef = roomRef(wanted);
+            listenRef.on('value', snap => applyRemoteRoom(wanted, snap.val()), () => {
+                showToast('Өрөөг уншиж чадсангүй. Firebase Rules-ээ шалгана уу.', '⚠️', true);
+            });
+        }
 
-            if (socket && socket.connected) {
-                socket.emit('sync_room_state', { roomId: upper, roomPatch: stamped });
+        async function refreshRoomFromRemote(code) {
+            if (!code || !hasFirebaseConfig()) return null;
+            const upper = code.toUpperCase();
+            listenToRoom();
+            try {
+                const snap = await roomRef(upper).once('value');
+                return applyRemoteRoom(upper, snap.val());
+            } catch {
+                return null;
             }
+        }
+
+        // өрөө солигдсон эсэхийг л шалгана (сервер рүү хүсэлт явуулахгүй)
+        function startRoomSyncPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(listenToRoom, 300);
         }
 
         function setUrlRoom(code, scoreVal) {
@@ -672,6 +720,7 @@
             } catch {}
         }
 
+        // ---------- LIVE CHAT ----------
         function renderChatMessages(messages) {
             const box = document.getElementById('chat-messages');
             box.innerHTML = '';
@@ -722,7 +771,10 @@
                 const currentChat = normalizeChatArray(room.chat);
                 currentChat.push(msgObj);
                 room.chat = currentChat.slice(-60);
-                saveRoomState(roomId, room);
+                saveRoomState(roomId, room, []);
+                if (hasFirebaseConfig()) {
+                    reportWrite(roomRef(roomId).child(`chat/${msgObj.id}`).set(msgObj));
+                }
                 renderChatMessages(room.chat);
             } else {
                 localChat.push(msgObj);
@@ -731,6 +783,7 @@
             }
         }
 
+        // ---------- DECK & STRAIGHTS ----------
         function createDeck() {
             const deck = [];
             for (let r = 0; r < RANKS.length; r++) {
@@ -1017,7 +1070,7 @@
             }`;
             toast.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 2200);
+            setTimeout(() => toast.remove(), 2600);
         }
 
         function createCardElement(card, { selectable = false, selected = false, onClick = null, compact = false } = {}) {
@@ -1139,22 +1192,14 @@
                 updatedAt: Date.now(),
                 ...extra
             };
-            saveRoomState(roomId, room);
+            saveRoomState(roomId, room, ['targetScore', 'eatBySuit', 'game']);
         }
 
         function applyFriendRoomGame(room) {
             if (!room || !room.game || !room.game.active) return false;
             const g = room.game;
-
-            const hasHostCards = Array.isArray(g.hostHand) && g.hostHand.length > 0;
-            const hasGuestCards = Array.isArray(g.guestHand) && g.guestHand.length > 0;
-            if (!hasHostCards || !hasGuestCards) {
-                return false;
-            }
-
             mode = 'friend';
             roomId = room.roomId;
-            saveSessionRole(roomId, role);
             targetScore = room.targetScore || targetScore;
             if (typeof g.eatBySuit === 'boolean') eatBySuit = g.eatBySuit;
             else if (typeof room.eatBySuit === 'boolean') eatBySuit = room.eatBySuit;
@@ -1169,13 +1214,13 @@
             if (role === 'guest') {
                 myName = room.guestName || myName;
                 opponentName = room.hostName || 'Өрөөний эзэн';
-                myHand = sortCards(g.guestHand);
-                oppHand = sortCards(g.hostHand);
+                myHand = sortCards(g.guestHand || []);
+                oppHand = sortCards(g.hostHand || []);
             } else {
                 myName = room.hostName || myName;
                 opponentName = room.guestName || 'Найз';
-                myHand = sortCards(g.hostHand);
-                oppHand = sortCards(g.guestHand);
+                myHand = sortCards(g.hostHand || []);
+                oppHand = sortCards(g.guestHand || []);
             }
 
             selectedIds.clear();
@@ -1191,18 +1236,7 @@
         function toggleSelectCard(id) {
             if (selectedIds.has(id)) selectedIds.delete(id);
             else selectedIds.add(id);
-
-            const handContainer = document.getElementById('player-hand');
-            const cardEls = handContainer.children;
-            myHand.forEach((card, idx) => {
-                const el = cardEls[idx];
-                if (el) {
-                    el.classList.toggle('selected', selectedIds.has(card.id));
-                }
-            });
-
-            const isMyTurn = currentTurn === role && !gameOver;
-            document.getElementById('btn-play').disabled = !isMyTurn || selectedIds.size === 0;
+            renderGame();
         }
 
         function spawnConfetti() {
@@ -1219,6 +1253,7 @@
             }
         }
 
+        // 10 ба түүнээс дээш хөзөр үлдвэл тоог 2-оор үржиж оноо нэмнэ
         function calculateRemainingCardPoints(loserHand) {
             if (!loserHand || loserHand.length === 0) return 1;
             let points = loserHand.length >= 10 ? loserHand.length * 2 : loserHand.length;
@@ -1326,12 +1361,12 @@
                     refereeMsg: msg,
                     updatedAt: Date.now()
                 };
-                saveRoomState(roomId, room);
+                saveRoomState(roomId, room, ['hostName', 'guestName', 'targetScore', 'eatBySuit', 'game']);
                 renderChatMessages(room.chat || []);
             } else {
                 renderChatMessages(localChat);
                 if (currentTurn === 'guest' && mode === 'bot') {
-                    botTimer = setTimeout(botTakeTurn, 700);
+                    botTimer = setTimeout(botTakeTurn, 900);
                 }
             }
         }
@@ -1381,7 +1416,7 @@
             persistFriendGameState({ refereeMsg: msg });
 
             if (mode === 'bot' && currentTurn === 'guest') {
-                botTimer = setTimeout(botTakeTurn, 700);
+                botTimer = setTimeout(botTakeTurn, 850);
             }
         }
 
@@ -1396,7 +1431,7 @@
             persistFriendGameState({ refereeMsg: msg });
 
             if (mode === 'bot' && currentTurn === 'guest') {
-                botTimer = setTimeout(botTakeTurn, 650);
+                botTimer = setTimeout(botTakeTurn, 800);
             }
         }
 
@@ -1468,18 +1503,34 @@
             }
         }
 
+        async function checkRoomRequests(showFeedbackToast = false) {
+            if (!roomId) return;
+            if (hasFirebaseConfig()) {
+                await refreshRoomFromRemote(roomId);
+            }
+            const room = getRoomState(roomId);
+            if (!room) {
+                if (showFeedbackToast) showToast(`${roomId} өрөөний хүсэлт олдсонгүй.`, 'ℹ️');
+                renderIncomingRequestUI(null);
+                return;
+            }
+            if (room.request && room.request.status === 'pending') {
+                renderIncomingRequestUI(room.request);
+                if (showFeedbackToast) showToast(`${room.request.fromName}-ийн хүсэлт ирсэн байна!`, '📩');
+            } else {
+                renderIncomingRequestUI(null);
+                if (showFeedbackToast) showToast('Шинэ хүсэлт одоогоор ирээгүй байна.', '🔍');
+            }
+        }
+
         function syncJoinUiWithRoom(code) {
             const cleanCode = (code || '').trim().toUpperCase();
             if (!cleanCode) return;
             roomId = cleanCode;
             mode = 'friend';
-            role = loadSessionRole(cleanCode) || 'guest';
-            saveSessionRole(cleanCode, role);
+            role = 'guest';
             setUrlRoom(cleanCode, targetScore);
-
-            if (socket && socket.connected) {
-                socket.emit('resync_room', { roomId: cleanCode, role, name: myName });
-            }
+            refreshRoomFromRemote(cleanCode);
 
             const room = getRoomState(cleanCode);
             const enterBtn = document.getElementById('btn-enter-accepted-game');
@@ -1493,7 +1544,7 @@
                 statusText.textContent = `${room.hostName || 'Өрөөний эзэн'} тоглолтыг эхлүүлсэн байна!`;
                 enterBtn.classList.remove('hidden');
             } else if (room && room.request && room.request.status === 'accepted') {
-                statusText.textContent = 'Хүсэлтийг зөвшөөрлөө! Тоглоомд ороход бэлэн.';
+                statusText.textContent = `Хүсэлтийг зөвшөөрлөө! Тоглоомд ороход бэлэн.`;
                 enterBtn.classList.remove('hidden');
             } else if (room && room.request && room.request.status === 'pending') {
                 statusText.textContent = `«${room.request.fromName}» нэрээр хүсэлт илгээсэн. Зөвшөөрөхийг хүлээж байна...`;
@@ -1509,10 +1560,9 @@
             role = 'host';
             mode = 'friend';
             roomId = Math.random().toString(36).substring(2, 7).toUpperCase();
-            saveSessionRole(roomId, 'host');
             setUrlRoom(roomId, targetScore);
 
-            const initialRoom = {
+            saveRoomState(roomId, {
                 roomId,
                 hostName: myName,
                 guestName: 'Найз',
@@ -1522,12 +1572,7 @@
                 game: null,
                 chat: [],
                 createdAt: Date.now()
-            };
-            cacheRoomLocally(roomId, initialRoom);
-
-            if (socket && socket.connected) {
-                socket.emit('create_room', { roomId, hostName: myName, targetScore, eatBySuit });
-            }
+            });
 
             const url = new URL(window.location.href);
             url.searchParams.set('room', roomId);
@@ -1539,62 +1584,33 @@
             showScreen('lobby');
         }
 
-        function handleIncomingRoomUpdate(code, room) {
-            if (!code || !room) return;
-            const upper = code.toUpperCase();
-            if (!roomId) roomId = upper;
-            if (upper !== roomId.toUpperCase()) return;
+        function gameChanged(room) {
+            if (!room?.game?.active) return false;
+            if (room.game.updatedAt === lastSeenGame) return false;
+            lastSeenGame = room.game.updatedAt;
+            return true;
+        }
 
-            cacheRoomLocally(upper, room);
-            if (room.chat) renderChatMessages(room.chat);
+        function handleIncomingRoomUpdate(code, room) {
+            if (!code || !roomId || code.toUpperCase() !== roomId.toUpperCase()) return;
+            if (room && room.chat) renderChatMessages(room.chat);
 
             if (role === 'host') {
-                if (!document.getElementById('screen-lobby').classList.contains('hidden')) {
-                    renderIncomingRequestUI(room.request || null);
-                }
-                if (mode === 'friend' && room.game && room.game.active) {
-                    applyFriendRoomGame(room);
-                }
+                if (!document.getElementById('screen-lobby').classList.contains('hidden')) checkRoomRequests(false);
+                if (mode === 'friend' && gameChanged(room)) applyFriendRoomGame(room);
             } else if (role === 'guest') {
                 const homeEl = document.getElementById('screen-home');
                 if (homeEl && !homeEl.classList.contains('hidden')) {
-                    syncJoinUiWithRoom(upper);
+                    syncJoinUiWithRoom(roomId);
                 }
-                if (room.game && room.game.active) {
-                    applyFriendRoomGame(room);
-                }
+                if (gameChanged(room)) applyFriendRoomGame(room);
             }
-        }
-
-        function bindSocketEvents() {
-            if (!socket) return;
-
-            socket.on('connect', () => {
-                if (mode === 'friend' && roomId) {
-                    socket.emit('resync_room', { roomId, role, name: myName });
-                }
-            });
-
-            socket.on('room_state', (room) => {
-                if (!room || !room.roomId) return;
-                handleIncomingRoomUpdate(room.roomId, room);
-            });
-
-            socket.on('room_error', (msg) => {
-                showToast(msg || 'Өрөөний алдаа гарлаа.', '⚠️', true);
-            });
-
-            socket.on('peer_status', (info) => {
-                if (info && info.role && info.role !== role && !info.connected) {
-                    showToast(info.message || 'Өрсөлдөгчийн холболт тасарлаа.', '📡', true);
-                }
-            });
         }
 
         function bindEvents() {
             updateProfileUI();
             syncSuitRuleBadges();
-            bindSocketEvents();
+            startRoomSyncPolling();
 
             document.getElementById('btn-save-profile').addEventListener('click', () => {
                 const name = document.getElementById('input-player-name').value.trim();
@@ -1656,7 +1672,6 @@
                 myName = readPlayerName();
                 role = 'host';
                 roomId = null;
-                saveSessionRole(null, null);
                 localChat = [];
                 setUrlRoom(null, targetScore);
                 startNewMatch('bot', 'Компьютер');
@@ -1674,18 +1689,7 @@
                 navigator.clipboard?.writeText(input.value).catch(() => {});
                 showToast('Урилгын линк хуулагдлаа!', '📋');
             });
-            document.getElementById('btn-check-requests').addEventListener('click', () => {
-                if (roomId && socket && socket.connected) {
-                    socket.emit('resync_room', { roomId, role, name: myName });
-                }
-                const room = roomId ? getRoomState(roomId) : null;
-                if (room && room.request && room.request.status === 'pending') {
-                    renderIncomingRequestUI(room.request);
-                    showToast(`${room.request.fromName}-ийн хүсэлт ирсэн байна!`, '📩');
-                } else {
-                    showToast('Шинэ хүсэлт одоогоор ирээгүй байна.', '🔍');
-                }
-            });
+            document.getElementById('btn-check-requests').addEventListener('click', () => checkRoomRequests(true));
 
             document.getElementById('btn-accept-request').addEventListener('click', () => {
                 const friendName = (pendingRequest && pendingRequest.fromName) || 'Найз';
@@ -1697,7 +1701,7 @@
                     room.hostName = myName;
                     room.guestName = friendName;
                     room.request = { ...(room.request || {}), fromName: friendName, status: 'accepted' };
-                    saveRoomState(roomId, room);
+                    saveRoomState(roomId, room, ['hostName', 'guestName', 'request']);
                 }
                 renderIncomingRequestUI(null);
                 startNewMatch('friend', friendName);
@@ -1708,20 +1712,17 @@
                     const room = getRoomState(roomId);
                     if (room && room.request) {
                         room.request.status = 'declined';
-                        saveRoomState(roomId, room);
+                        saveRoomState(roomId, room, ['request']);
                     }
                 }
                 renderIncomingRequestUI(null);
             });
 
-            document.getElementById('btn-enter-accepted-game').addEventListener('click', () => {
+            document.getElementById('btn-enter-accepted-game').addEventListener('click', async () => {
                 if (!roomId) return;
                 myName = readPlayerName();
                 role = 'guest';
-                saveSessionRole(roomId, 'guest');
-                if (socket && socket.connected) {
-                    socket.emit('resync_room', { roomId, role: 'guest', name: myName });
-                }
+                if (hasFirebaseConfig()) await refreshRoomFromRemote(roomId);
                 const room = getRoomState(roomId);
                 if (room && room.game && room.game.active) applyFriendRoomGame(room);
             });
@@ -1732,37 +1733,22 @@
                 role = 'guest';
                 mode = 'friend';
                 const code = roomId.toUpperCase();
-                saveSessionRole(code, 'guest');
-
                 const room = getRoomState(code) || { roomId: code, hostName: 'Өрөөний эзэн', guestName: myName, targetScore, eatBySuit, chat: [] };
                 room.guestName = myName;
                 room.request = { fromName: myName, status: 'pending', sentAt: Date.now() };
-                cacheRoomLocally(code, room);
-
-                if (socket && socket.connected) {
-                    socket.emit('join_request', { roomId: code, guestName: myName });
-                }
-
+                saveRoomState(code, room, ['guestName', 'request']);
                 syncJoinUiWithRoom(code);
                 showToast(`${code} өрөө рүү хүсэлт илгээлээ!`, '📩');
             });
 
             document.getElementById('btn-cancel-join').addEventListener('click', () => {
                 setUrlRoom(null, targetScore);
-                saveSessionRole(null, null);
                 document.getElementById('home-join-actions').classList.add('hidden');
                 document.getElementById('home-host-actions').classList.remove('hidden');
             });
 
-            document.getElementById('btn-leave-lobby').addEventListener('click', () => {
-                setUrlRoom(null, targetScore);
-                saveSessionRole(null, null);
-                showScreen('home');
-            });
-            document.getElementById('btn-home').addEventListener('click', () => {
-                clearTimeout(botTimer);
-                showScreen('home');
-            });
+            document.getElementById('btn-leave-lobby').addEventListener('click', () => { setUrlRoom(null, targetScore); showScreen('home'); });
+            document.getElementById('btn-home').addEventListener('click', () => { clearTimeout(botTimer); showScreen('home'); });
             document.getElementById('btn-play').addEventListener('click', handlePlayerPlay);
             document.getElementById('btn-pass').addEventListener('click', handlePlayerPass);
             document.getElementById('btn-clear-selection').addEventListener('click', () => { selectedIds.clear(); renderGame(); });
@@ -1779,13 +1765,28 @@
                 input.value = '';
             });
 
+            if (channel) {
+                channel.onmessage = (event) => {
+                    const data = event.data;
+                    if (!data || data.type !== 'room_update' || !data.roomId) return;
+                    handleIncomingRoomUpdate(data.roomId, data.room);
+                };
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY && roomId) {
+                    const updatedRoom = getRoomState(roomId);
+                    if (updatedRoom) handleIncomingRoomUpdate(roomId, updatedRoom);
+                }
+            });
+
             const params = new URLSearchParams(window.location.search);
             const joinedRoom = params.get('room');
             if (joinedRoom) {
                 const upperRoom = joinedRoom.toUpperCase();
                 roomId = upperRoom;
                 mode = 'friend';
-                role = loadSessionRole(upperRoom) || 'guest';
+                role = 'guest';
                 document.getElementById('input-join-code').value = upperRoom;
                 syncJoinUiWithRoom(upperRoom);
             }
@@ -1795,3 +1796,4 @@
     </script>
 </body>
 </html>
+
