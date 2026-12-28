@@ -663,7 +663,7 @@
         function applyRemoteRoom(upper, data) {
             if (!data) return null;
             const chat = normalizeChatArray(data.chat).filter(Boolean)
-                .sort((a, b) => parseInt(a.id, 10) - parseInt(b.id, 10)).slice(-60);
+                .sort((a, b) => (a.ts || parseInt(a.id, 10)) - (b.ts || parseInt(b.id, 10))).slice(-60);
             const normalized = { ...data, chat };
             const snapshot = JSON.stringify(normalized);
             if (snapshot !== lastSeenRemote) {
@@ -739,7 +739,7 @@
                 }`;
                 const header = document.createElement('div');
                 header.className = 'flex items-center justify-between gap-2 mb-0.5 text-[10px] opacity-80 font-bold';
-                header.innerHTML = `<span></span><span>${msg.time || ''}</span>`;
+                header.innerHTML = `<span></span><span>${msg.ts ? new Date(msg.ts).toTimeString().slice(0, 5) : msg.time || ''}</span>`;
                 header.firstChild.textContent = msg.sender || 'Тоглогч';
 
                 const body = document.createElement('p');
@@ -773,7 +773,7 @@
                 room.chat = currentChat.slice(-60);
                 saveRoomState(roomId, room, []);
                 if (hasFirebaseConfig()) {
-                    reportWrite(roomRef(roomId).child(`chat/${msgObj.id}`).set(msgObj));
+                    reportWrite(roomRef(roomId).child(`chat/${msgObj.id}`).set({ ...msgObj, ts: { '.sv': 'timestamp' } }));
                 }
                 renderChatMessages(room.chat);
             } else {
