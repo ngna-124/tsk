@@ -1591,26 +1591,154 @@
             return true;
         }
 
-        function handleIncomingRoomUpdate(code, room) {
-            if (!code || !roomId || code.toUpperCase() !== roomId.toUpperCase()) return;
-            if (room && room.chat) renderChatMessages(room.chat);
-
-            if (role === 'host') {
-                if (!document.getElementById('screen-lobby').classList.contains('hidden')) checkRoomRequests(false);
-                if (mode === 'friend' && gameChanged(room)) applyFriendRoomGame(room);
-            } else if (role === 'guest') {
-                const homeEl = document.getElementById('screen-home');
-                if (homeEl && !homeEl.classList.contains('hidden')) {
-                    syncJoinUiWithRoom(roomId);
-                }
-                if (gameChanged(room)) applyFriendRoomGame(room);
+        // ---------- НЭГ КОДТОЙ ӨРӨӨ ----------
+        function getDeviceId() {
+            let id = null;
+            try { id = localStorage.getItem('huzur_device_id'); } catch {}
+            if (!id) {
+                id = window.__deviceId || Math.random().toString(36).slice(2, 12);
+                window.__deviceId = id;
+                try { localStorage.setItem('huzur_device_id', id); } catch {}
             }
+            return id;
+        }
+
+        async function enterRoom(rawCode) {
+            const code = (rawCode || '').trim().toUpperCase();
+            if (!/^[A-ZА-ЯЁӨҮ0-9]{3,8}$/.test(code)) {
+                showToast('3-8 үсэг, тооноос бүрдсэн код бичнэ үү.', '⚠️', true);
+                return;
+            }
+            if (!hasFirebaseConfig()) {
+                showToast('Сервертэй холбогдож чадсангүй.', '⚠️', true);
+                return;
+            }
+            myName = readPlayerName();
+            saveProfile({ ...loadProfile(), name: myName });
+            const id = getDeviceId();
+            let seat = null;
+            let room;
+            try {
+                const result = await roomRef(code).transaction(current => {
+                    const r = current || { roomId: code, targetScore, eatBySuit };
+                    const full = r.hostId && r.guestId;
+                    if (r.hostId === id) seat = 'host';
+                    else if (r.guestId === id) seat = 'guest';
+                    else if (!r.hostId) seat = 'host';
+                    else if (!r.guestId) seat = 'guest';
+                    // өөр төхөөрөмж эсвэл browser-оос ижил нэрээр буцаж орох
+                    else if (full && myName !== 'Тоглогч' && r.hostName === myName) seat = 'host';
+                    else if (full && myName !== 'Тоглогч' && r.guestName === myName) seat = 'guest';
+                    else { seat = null; return; }
+                    r[seat + 'Id'] = id;
+                    r[seat + 'Name'] = myName;
+                    return r;
+                });
+                if (!result.committed || !seat) {
+                    showToast('Энэ өрөөнд 2 тоглогч байна. Өөр код ашиглана уу.', '🚫', true);
+                    return;
+                }
+                room = result.snapshot.val();
+            } catch {
+                showToast('Өрөөнд орж чадсангүй. Интернэт, Rules-ээ шалгана уу.', '⚠️', true);
+                return;
+            }
+
+            roomId = code;
+            role = seat;
+            mode = 'friend';
+            lastSeenGame = 0;
+            lastSeenRemote = '';
+            roomCache[code] = { ...room, chat: normalizeChatArray(room.chat) };
+            targetScore = room.targetScore || targetScore;
+            opponentName = (seat === 'host' ? room.guestName : room.hostName) || 'Найз';
+            setUrlRoom(code, targetScore);
+
+            document.getElementById('lobby-room-id').textContent = code;
+            document.getElementById('lobby-target-score').textContent = String(targetScore);
+            document.getElementById('invite-link-input').value = window.location.href;
+            document.getElementById('lobby-title').textContent = 'Найзаа хүлээж байна';
+            document.getElementById('lobby-subtitle').textContent = 'Найздаа энэ кодыг хэлээрэй';
+            showScreen('lobby');
+            listenToRoom();
+            refreshRoomFromRemote(code).then(() => {
+                const latest = getRoomState(code);
+                if (latest && roomId === code) {
+                    lastSeenGame = 0;
+                    handleIncomingRoomUpdate(code, latest);
+                }
+            });
+        }
+
+        function leaveRoom() {
+            roomId = null;
+            mode = 'bot';
+            lastSeenGame = 0;
+            listenToRoom();
+            setUrlRoom(null, targetScore);
+            document.getElementById('new-game-box').classList.add('hidden');
+            document.getElementById('btn-new-game').classList.add('hidden');
+            showScreen('home');
+        }
+
+        function setNewGameRequest(value) {
+            if (roomId) reportWrite(roomRef(roomId).child('newGame').set(value));
+        }
+
+        function updateNewGameUI(room) {
+            const request = room && room.newGame;
+            const incoming = request && request !== role;
+            document.getElementById('new-game-box').classList.toggle('hidden', !incoming);
+            const button = document.getElementById('btn-new-game');
+            button.classList.toggle('hidden', !(room && room.game));
+            button.textContent = request === role ? 'Хариу хүлээж байна… (цуцлах)' : '🔄 Шинэ тоглоом';
+        }
+
+        function handleIncomingRoomUpdate(code, room) {
+            if (mode !== 'friend' || !code || !roomId || code.toUpperCase() !== roomId.toUpperCase() || !room) return;
+            opponentName = (role === 'host' ? room.guestName : room.hostName) || 'Найз';
+            if (room.chat) renderChatMessages(room.chat);
+            updateNewGameUI(room);
+
+            if (gameChanged(room)) {
+                applyFriendRoomGame(room);
+                // дууссан үе рүү буцаж орвол үргэлжлүүлэх товчийг харуулна
+                if (room.game.gameOver) {
+                    const matchOver = Math.max(hostScore, guestScore) >= targetScore;
+                    const modal = document.getElementById(matchOver ? 'modal-gameover' : 'modal-roundover');
+                    document.getElementById(matchOver ? 'gameover-subtitle' : 'roundover-title').textContent = room.game.refereeMsg || '';
+                    modal.classList.remove('hidden');
+                }
+            } else if (!room.game && role === 'host' && room.guestId) {
+                lastSeenRemote = '';
+                startNewMatch('friend', opponentName);
+            }
+        }
+
+        function bindRoomControls() {
+            document.body.insertAdjacentHTML('beforeend', `
+                <button id="btn-new-game" type="button" class="hidden fixed bottom-3 left-3 z-40 px-3 py-2 rounded-xl bg-amber-400 text-emerald-950 text-xs font-extrabold shadow-lg"></button>
+                <div id="new-game-box" class="hidden fixed inset-x-3 top-3 z-[60] mx-auto max-w-sm p-4 rounded-2xl bg-black/90 border-2 border-amber-400 text-center">
+                    <p class="text-sm font-bold text-white mb-3">Өрсөлдөгч шинэ тоглоом эхлүүлэх хүсэлт илгээлээ</p>
+                    <button id="btn-new-yes" type="button" class="px-4 py-2 mr-2 rounded-xl bg-amber-400 text-emerald-950 text-sm font-extrabold">Зөвшөөрөх</button>
+                    <button id="btn-new-no" type="button" class="px-4 py-2 rounded-xl bg-white/20 text-white text-sm font-bold">Татгалзах</button>
+                </div>`);
+            document.getElementById('btn-new-game').addEventListener('click', () => {
+                const current = getRoomState(roomId);
+                setNewGameRequest(current && current.newGame === role ? null : role);
+            });
+            document.getElementById('btn-new-yes').addEventListener('click', () => {
+                setNewGameRequest(null);
+                startNewMatch('friend', opponentName);
+            });
+            document.getElementById('btn-new-no').addEventListener('click', () => setNewGameRequest(null));
         }
 
         function bindEvents() {
             updateProfileUI();
             syncSuitRuleBadges();
             startRoomSyncPolling();
+            bindRoomControls();
 
             document.getElementById('btn-save-profile').addEventListener('click', () => {
                 const name = document.getElementById('input-player-name').value.trim();
@@ -1673,12 +1801,15 @@
                 role = 'host';
                 roomId = null;
                 localChat = [];
-                setUrlRoom(null, targetScore);
+                leaveRoom();
                 startNewMatch('bot', 'Компьютер');
             });
 
             document.getElementById('btn-create-room').addEventListener('click', openLobby);
-            document.getElementById('btn-join-by-code').addEventListener('click', () => syncJoinUiWithRoom(document.getElementById('input-join-code').value));
+            document.getElementById('btn-join-by-code').addEventListener('click', () => enterRoom(document.getElementById('input-join-code').value));
+            document.getElementById('btn-create-room').classList.add('hidden');
+            document.getElementById('btn-check-requests').classList.add('hidden');
+            document.getElementById('lobby-request-status').parentElement.lastElementChild.classList.add('hidden');
             document.getElementById('btn-copy-code').addEventListener('click', () => {
                 if (roomId) navigator.clipboard?.writeText(roomId).catch(() => {});
                 showToast(`Өрөөний код (${roomId}) хуулагдлаа!`, '🔑');
@@ -1747,14 +1878,14 @@
                 document.getElementById('home-host-actions').classList.remove('hidden');
             });
 
-            document.getElementById('btn-leave-lobby').addEventListener('click', () => { setUrlRoom(null, targetScore); showScreen('home'); });
-            document.getElementById('btn-home').addEventListener('click', () => { clearTimeout(botTimer); showScreen('home'); });
+            document.getElementById('btn-leave-lobby').addEventListener('click', leaveRoom);
+            document.getElementById('btn-home').addEventListener('click', () => { clearTimeout(botTimer); leaveRoom(); });
             document.getElementById('btn-play').addEventListener('click', handlePlayerPlay);
             document.getElementById('btn-pass').addEventListener('click', handlePlayerPass);
             document.getElementById('btn-clear-selection').addEventListener('click', () => { selectedIds.clear(); renderGame(); });
             document.getElementById('btn-next-round').addEventListener('click', () => startRound(true));
             document.getElementById('btn-play-again').addEventListener('click', () => startNewMatch(mode, opponentName));
-            document.getElementById('btn-gameover-home').addEventListener('click', () => { document.getElementById('modal-gameover').classList.add('hidden'); showScreen('home'); });
+            document.getElementById('btn-gameover-home').addEventListener('click', () => { document.getElementById('modal-gameover').classList.add('hidden'); leaveRoom(); });
             document.getElementById('btn-open-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.remove('hidden'));
             document.getElementById('btn-close-rules').addEventListener('click', () => document.getElementById('modal-rules').classList.add('hidden'));
 
@@ -1780,15 +1911,10 @@
                 }
             });
 
-            const params = new URLSearchParams(window.location.search);
-            const joinedRoom = params.get('room');
+            const joinedRoom = new URLSearchParams(window.location.search).get('room');
             if (joinedRoom) {
-                const upperRoom = joinedRoom.toUpperCase();
-                roomId = upperRoom;
-                mode = 'friend';
-                role = 'guest';
-                document.getElementById('input-join-code').value = upperRoom;
-                syncJoinUiWithRoom(upperRoom);
+                document.getElementById('input-join-code').value = joinedRoom.toUpperCase();
+                enterRoom(joinedRoom);
             }
         }
 
